@@ -155,6 +155,21 @@ arglist_append(struct expr *e, struct argnode *list) /* def */
 	return list;
 	}
 
+struct argnode *
+arglist_append_tail(struct argnode *arglist_tail, struct argnode *list) /* def */
+	{
+	struct argnode *ret = arglist_tail;
+	if(list)
+		{
+		ret = list;
+		struct argnode *t = list;
+		while (t->next)
+			t = t->next;
+		t->next = arglist_tail;
+		}
+	return ret;
+	}
+
 void
 arglist_free(struct argnode *list) /* def */
 	{
@@ -202,10 +217,11 @@ params_match(const struct func *f, struct value *argv, int argc) /* def */
 					struct value got = argv[i];
 					if (p->is_rest)
 						continue;   /* rest collects whatever remains */
-					if (want != T_UNTYPED && want != T_ANY && want != T_LIST
+				/*	if (want != T_UNTYPED && want != T_ANY && want != T_LIST
 					        && Value_IsList(got)
 					        && list_length(Value_AsList(got)) == 1)
 						got = list_first(Value_AsList(got));
+				*/
 					diagnose(DIAG_DEBUG, DBG_PARAMS, "pm1", 0, 0,
 					         "want %d got %d", want, Value_Type(got));
 					if (want != T_UNTYPED && want != T_ANY && want != Value_Type(got))
@@ -258,7 +274,7 @@ report_match_failure(const char *name, match_result mr, /* def */
 	}
 
 void
-bind_fixed_params(struct func *f, struct value arguments, struct scope *scope)
+bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /* def */
 	{
 	struct list *lst = NULL;
 	struct param *p;
@@ -279,7 +295,7 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope)
 		else
 			{
 			v = list_first(lst);
-			if (want != T_UNTYPED && want != T_ANY && want != T_LIST
+		/*	if (want != T_UNTYPED && want != T_ANY && want != T_LIST
 			        && Value_IsList(v)
 			        && list_length(Value_AsList(v)) == 1)
 				{
@@ -287,6 +303,7 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope)
 				Value_Free(v);
 				v = elem;
 				}
+		*/
 			lst = list_rest(lst);
 			}
 		/* rest parameter receives the entire remaining list */

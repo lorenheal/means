@@ -59,6 +59,7 @@ struct argnode
 struct argnode *argnode_next(struct argnode *a);
 struct argnode *arglist_new(struct expr *e);
 struct argnode *arglist_append(struct expr *e, struct argnode *list);
+struct argnode *arglist_append_tail(struct argnode *arglist_tail, struct argnode *donkey);
 
 void            arglist_free(struct argnode *list);
 
