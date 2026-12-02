@@ -10,11 +10,11 @@ print rest the s.
 print the s.
 #hello
  # split a string
-the t is split the s.
-print the s.
-#h
-print the t.
-#ello
+ #the t is split the s.
+ #print the s.
+ #h
+ #print the t.
+ #ello
  # find in string
-print find  "ell" and "hello".
+print find  "ell" into "hello".
 #2

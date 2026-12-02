@@ -12,6 +12,20 @@
 */
 
 #define RETURN(tok) return tok
+
+
+/* conjunction table — fixed set for now; later a dynamic table */
+static const char *conjunctions[] = {
+    "of", "by", "with", "into", "amid", "under", "onto", "after", "before", NULL
+};
+
+static int is_conjunction(const char *word)
+{
+    for (int i = 0; conjunctions[i]; i++)
+        if (strcasecmp(conjunctions[i], word) == 0)
+            return 1;
+    return 0;
+}
 %}
 
 %option noyywrap
@@ -28,14 +42,13 @@
 "are"              { RETURN(ARE); }
 "like"             { RETURN(LIKE); }
 "if"               { RETURN(IF); }
-"by"               { RETURN(BY); }
 "while"            { RETURN(WHILE); }
 "else"             { RETURN(ELSE); }
 "to"               { RETURN(TO); }
 "means"            { RETURN(MEANS); }
 "constant"         { RETURN(CONSTANT); }
 "empty"            { RETURN(EMPTY); }
-"stays" 	       { RETURN(STAYS); }
+"stays"            { RETURN(STAYS); }
 "do"               { RETURN(DO); }
 "done"             { RETURN(DONE); }
 "return"           { RETURN(RETURN); }
@@ -59,13 +72,18 @@
 "false"            { yylval.ival = 0; RETURN( BOOLVAL); }
 "."                { RETURN( DOT); }
 "#".*              { } 
+"-"[0-9]+        { yylval.ival = atoi(yytext); return NUMBER; }
 [0-9]+"."[0-9]+    { yylval.fval = (float)atof(yytext); RETURN( DECIMAL); }
 [0-9]+             { yylval.ival = atoi(yytext); RETURN( NUMBER); }
 \"[^\"]*\"         { yylval.sval = strdup(yytext+1);
                      yylval.sval[strlen(yytext)-2] = '\0';
-					 /* fprintf(stderr, "LEX WORD [%s]\n", yylval.sval);*/
+                     /* fprintf(stderr, "LEX WORD [%s]\n", yylval.sval);*/
                      RETURN( WORD ); }
-[a-z_][a-z0-9_]*   { yylval.sval = strdup(yytext); RETURN( IDENT); }
+[a-z_][a-z0-9_]*    { 
+                    if (is_conjunction(yytext)) RETURN(CONJ);
+                    yylval.sval = strdup(yytext); RETURN(IDENT);
+                    }
+
 [ \t\n]+           { }
 .                  { fprintf(stderr, "unexpected char: %c\n", yytext[0]); }
 

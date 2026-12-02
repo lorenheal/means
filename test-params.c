@@ -4,6 +4,7 @@
 #include "value.h"
 #include "symtab.h"
 #include "meanslist.h"
+#include "ast.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -178,13 +179,21 @@ main(void)
 	Value_Free(v);
 
 	/* ---------- arglist helpers ---------- */
-	struct argnode *a = arglist_new(NULL);
-	check("arglist_new: not NULL", a != NULL);
-	a = arglist_append(NULL, a);
-	check("arglist_append: still not NULL", a != NULL);
-	check("arglist_append: has next", a && a->next != NULL);
-	check("argnode_next: works", argnode_next(a) == a->next);
-	arglist_free(a);
+	struct argnode *e2 = argnode_new(ev_number((2)));
+	struct argnode *e3 = argnode_new(ev_number((3)));
+	struct argnode *e4 = argnode_new(ev_number((4)));
+	struct argnode *e5 = argnode_new(ev_number((5)));
+	struct argnode *donkey = arglist_new(NULL);
+	check("arglist_new: not NULL", donkey != NULL);
+	donkey = arglist_append_tail(e2, donkey);     /* (node, list) */
+	donkey = arglist_append_tail(e3, donkey);
+	donkey = arglist_append_tail(e4, donkey);
+	donkey = arglist_append_tail(e5, donkey);
+	check("arglist_append: has next", donkey && donkey->next != NULL);
+	check("argnode_next: works", argnode_next(donkey) == donkey->next);
+	check("arglist length", arglist_length(donkey)==5);
+	check("arglist last", arglist_last(donkey) == e5);
+	arglist_free(donkey);
 
 	printf("%d failures\n", fails);
 	return fails ? 1 : 0;

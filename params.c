@@ -86,7 +86,7 @@ struct param *param_append_from_decl(struct param *list,  const char *name, /* d
 	return list;
 	}
 
-struct param *param_from_type(const char *name, enum vtype t, int required)
+struct param *param_from_type(const char *name, enum vtype t, int required) /* def */
 {
     struct value v = Value_EmptyType(t);
     struct param *p = param_new(name, v);   /* copies the empty value */
@@ -94,10 +94,20 @@ struct param *param_from_type(const char *name, enum vtype t, int required)
     return p;
 }
 
-struct param *param_link(struct param *list, struct param *p)
+struct param *param_link(struct param *list, struct param *p) /* def */
 {
     if (!p) return list;
     if (!list) return p;
+
+    /* reject anything after a rest parameter */
+    for (struct param *q = list; q; q = q->next)
+        if (q->is_rest) {
+            diagnose(DIAG_ERROR, DBG_PARAMS, "pl", 0, 0,
+                     "parameter after rest parameter");
+            param_free(p);
+            return list;
+        }
+
     struct param *tail = list;
     while (tail->next)
         tail = tail->next;
@@ -166,6 +176,27 @@ arglist_append_tail(struct argnode *arglist_tail, struct argnode *list) /* def *
 		while (t->next)
 			t = t->next;
 		t->next = arglist_tail;
+		}
+	return ret;
+	}
+
+struct argnode *
+arglist_last(struct argnode *donkey)
+	{
+	if (!donkey)
+		return NULL;
+	while (donkey->next)
+		donkey = donkey->next;
+	return donkey;
+	}
+
+int 
+arglist_length(struct argnode *donkey) /* def */
+	{
+	int ret = 0;
+	for(ret = 0; donkey; donkey=donkey->next)
+		{
+		ret++;
 		}
 	return ret;
 	}

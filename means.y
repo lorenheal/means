@@ -16,7 +16,9 @@ extern int yylex(void);
 struct scope *defining_scope;
 struct stmt *cur_head;
 %}
-
+/*
+* (not) %glr-parser
+*/
 %union {
     int               ival;
     float             fval;
@@ -35,24 +37,23 @@ struct stmt *cur_head;
 %token <fval>  DECIMAL
 %token <sval>  IDENT WORD
 
-%token THE THEN ARE IS BY LIKE IF WHILE ELSE TO MEANS DO DONE RETURN
+%token THE THEN ARE IS CONJ LIKE IF WHILE ELSE TO MEANS DO DONE RETURN
 %token AND PLUS MINUS TIMES OVER
 %token LOGICAL_AND LOGICAL_OR EXCLUSIVE_OR
 %token GREATER_THAN LESS_THAN EQUAL_TO UNEQUAL_TO AT_LEAST AT_MOST
 %token QUANTITY END CONSTANT STAYS DOT
 %token EMPTY
 
-%type <eptr>   expr primary call_expr
+%type <eptr>   expr primary call_expr arg 
 %type <sptr>   statement assignment return_stmt if_stmt while_stmt call_stmt
 %type <stmtl>  statement_list block opt_statement_list
-%type <argl>   expr_list
+%type <argl>   expr_list arglist 
 %type <pinfo>  paramlist param
 %type <fptr>   funcdef
-%type <ival>   const_or_not
+%type <ival>   const_or_not cmp_op
 
 %nonassoc THEN
 %nonassoc ELSE
-%left AND
 %left LOGICAL_OR LOGICAL_AND EXCLUSIVE_OR
 %left EQUAL_TO UNEQUAL_TO GREATER_THAN LESS_THAN AT_LEAST AT_MOST
 %left PLUS MINUS
@@ -100,17 +101,8 @@ is_are
 assignment
     : THE IDENT is_are const_or_not expr
         { $$ = stmt_assign($2, $5, $4); }
-    | THE IDENT is_are const_or_not expr_list
-        { $$ = stmt_assign($2, ev_list($5), $4); }
-    ;
-
-
-
-expr_list
-    : expr AND expr
-        { $$ = arglist_append($3, arglist_new($1)); }
-    | expr_list AND expr
-        { $$ = arglist_append($3, $1); }
+    | THE IDENT is_are const_or_not expr_list AND expr
+        { $$ = stmt_assign($2, ev_list(arglist_append_tail(arglist_new($7), $5)), $4); }
     ;
 
 return_stmt
@@ -149,21 +141,7 @@ funcdef
           $$ = func_define($2, $3, $7, lex);
         }
     ;
-/*
-funcdef
-    : TO IDENT paramlist MEANS TO statement
-        {
-          diagnose(DIAG_DEBUG, DBG_GRAMMAR, "yfd", yylineno, 0, "%s", $2);
-          $$ = func_define($2, $3, $6, defining_scope);
-        }
-    ;
-*/
-/*
-arglist
-    : expr                 %prec AND   { $$ = arglist_new($1); }
-    | arglist AND expr     %prec AND   { $$ = arglist_append($3, $1); }
-    ;
-*/
+
 param 
 	: THE IDENT is_are primary
 		{
@@ -186,34 +164,6 @@ paramlist
     | paramlist AND param   { $$ = param_link($1, $3); }
     ;
 
-call_stmt
-    : IDENT    
-        { $$ = stmt_call($1, NULL); }
-    | IDENT expr_list 
-        { $$ = stmt_call($1, $2); }
-    | IDENT expr 
-        { $$ = stmt_call($1, arglist_new($2)); }
-    ;
-
-expr
-    : primary
-	| call_expr
-    | expr PLUS expr                      { $$ = ev_binop(PLUS, $1, $3); }
-    | expr MINUS expr                     { $$ = ev_binop(MINUS, $1, $3); }
-    | expr TIMES expr                     { $$ = ev_binop(TIMES, $1, $3); }
-    | expr OVER expr                      { $$ = ev_binop(OVER, $1, $3); }
-    | expr GREATER_THAN expr              { $$ = ev_binop(GREATER_THAN, $1, $3); }
-    | expr LESS_THAN expr                 { $$ = ev_binop(LESS_THAN, $1, $3); }
-    | expr EQUAL_TO expr                  { $$ = ev_binop(EQUAL_TO, $1, $3); }
-    | expr UNEQUAL_TO expr                { $$ = ev_binop(UNEQUAL_TO, $1, $3); }
-    | expr AT_LEAST expr                  { $$ = ev_binop(AT_LEAST, $1, $3); }
-    | expr AT_MOST expr                   { $$ = ev_binop(AT_MOST, $1, $3); }
-    | expr LOGICAL_AND expr               { $$ = ev_binop(LOGICAL_AND, $1, $3); }
-    | expr LOGICAL_OR expr                { $$ = ev_binop(LOGICAL_OR, $1, $3); }
-    | expr EXCLUSIVE_OR expr              { $$ = ev_binop(EXCLUSIVE_OR, $1, $3); }
-    | QUANTITY expr END QUANTITY          { $$ = $2; }
-    ;
-
 primary
     : NUMBER                              { $$ = ev_number($1); }
     | DECIMAL                             { $$ = ev_decimal($1); }
@@ -223,15 +173,65 @@ primary
 	| THE IDENT                           { $$ = ev_var($2); }
     ;
 
-call_expr
-    : IDENT           
-        { $$ = ev_call($1, NULL); }
-    | IDENT expr
-        { $$ = ev_call($1, arglist_new($2)); }
+arg
+    : primary
+    | call_expr
+    | QUANTITY expr END QUANTITY  { $$ = $2; }
+    ;
+
+arglist
+    : arg
+        { $$ = arglist_new($1); }
+    | arglist CONJ arg
+        { $$ = arglist_append_tail(arglist_new($3), $1); }
+    ;
+
+/* statements: AND lists of general expressions; not nestable as arguments */
+call_stmt
+    : IDENT
+        { $$ = stmt_call($1, NULL); }
     | IDENT expr_list
+        { $$ = stmt_call($1, $2); }
+    ;
+
+/* expressions: VERB + CONJ list of simple things; nestable */
+call_expr
+    : IDENT
+        { $$ = ev_call($1, NULL); }
+    | IDENT arglist
         { $$ = ev_call($1, $2); }
     ;
 
+/* AND separates general expressions */
+expr_list
+    : expr
+        { $$ = arglist_new($1); }
+    | expr_list AND expr
+        { $$ = arglist_append_tail(arglist_new($3), $1); }
+    ;
+
+cmp_op
+    : GREATER_THAN   { $$ = GREATER_THAN; }
+    | LESS_THAN      { $$ = LESS_THAN; }
+    | EQUAL_TO       { $$ = EQUAL_TO; }
+    | UNEQUAL_TO     { $$ = UNEQUAL_TO; }
+    | AT_LEAST       { $$ = AT_LEAST; }
+    | AT_MOST        { $$ = AT_MOST; }
+    ;
+
+expr
+    : call_expr
+    | primary
+    | expr PLUS expr          { $$ = ev_binop(PLUS, $1, $3); }
+    | expr MINUS expr         { $$ = ev_binop(MINUS, $1, $3); }
+    | expr TIMES expr         { $$ = ev_binop(TIMES, $1, $3); }
+    | expr OVER expr          { $$ = ev_binop(OVER, $1, $3); }
+    | expr LOGICAL_AND expr   { $$ = ev_binop(LOGICAL_AND, $1, $3); }
+    | expr LOGICAL_OR expr    { $$ = ev_binop(LOGICAL_OR, $1, $3); }
+    | expr EXCLUSIVE_OR expr  { $$ = ev_binop(EXCLUSIVE_OR, $1, $3); }
+    | expr IS cmp_op expr     %prec GREATER_THAN  { $$ = ev_binop($3, $1, $4); }
+    | QUANTITY expr END QUANTITY  { $$ = $2; }
+    ;
 %%
 
 void yyerror(const char *s)

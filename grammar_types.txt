@@ -1,0 +1,3 @@
+struct argnode *arglist_new(struct expr *e);
+struct argnode *arglist_append(struct expr *e, struct argnode *list);
+void            arglist_free(struct argnode *list);

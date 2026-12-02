@@ -2,19 +2,23 @@ To foo means to do
 the x is 3.
 done.
 foo.
-to comp the one like "this" and the other like "that" means to do 
-	the ret is 0.
+to same the one is like "this" and the other is like "that" means to do 
+	the ret is false.
 	 # 
 	the onelen is length the one.
-	the twolen is length the two.
+	the twolen is length the other.
 	 #
-	if the onelen equal the twolen then 
-		if find the one and the two logical and find the two and the one then 
-			the ret is 1.
-done.
+	if the onelen is equal to the twolen then 
+		do
+		the theone is find the one into the other.
+		the theother is find the other into the one.
+		if the theone logical and the theother then 
+			the ret is true.
+		done.
+	return the ret.
+	done.
 
-alike is comp "abc" and "abcd".
-print alike.
+print same "abc" into "abcd".
 #false
-print comp "test" and "test"
+print same "test" into "test".
 #true

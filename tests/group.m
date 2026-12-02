@@ -6,5 +6,9 @@ print QUANTITY the x plus the y END QUANTITY times the z.
 print QUANTITY the x plus the y END QUANTITY plus QUANTITY the y plus the z END QUANTITY.
 #12
  # grouping in logical context
-print QUANTITY the x greater than 1 logical or the y greater than 100 END QUANTITY logical and the z greater than 1.
+if  quantity the x is greater than 1 end quantity  
+	logical or 
+	quantity the y is greater than 100 end quantity 
+	logical and 
+	quantity the z is greater than 1 end quantity then print "true.".
 #true

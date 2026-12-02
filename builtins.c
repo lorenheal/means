@@ -257,8 +257,17 @@ builtin_length(struct scope *scope) /* def */
 static struct value
 builtin_find(struct scope *scope)
 	{
-	struct value needle   = sym_value(sym_find_in_scope("_find_1", scope));
+	/* struct value needle   = sym_value(sym_find_in_scope("_find_1", scope));
 	struct value haystack = sym_value(sym_find_in_scope("_find_2", scope));
+	*/
+	struct sym *s1 = sym_find_in_scope("_find_1", scope);
+    struct sym *s2 = sym_find_in_scope("_find_2", scope);
+    diagnose(DIAG_DEBUG, DBG_BUILTIN, "bf", 0, 0,
+             "find _1=%p type=%d  _2=%p type=%d",
+             (void *)s1,  s1 ? (int) s1->val.vtype : -1,
+             (void *)s2,  s2 ? (int) s2->val.vtype : -1);
+    struct value needle   = sym_value(s1);
+    struct value haystack = sym_value(s2);
 	struct value ret      = Value_Number(-1);
 	/**/
 	if (Value_IsEmpty(haystack))
@@ -272,18 +281,21 @@ builtin_find(struct scope *scope)
 				ret = Value_Number(TO_MEANS_INDEX(list_find(needle, Value_AsList(haystack))));
 				break;
 			case T_WORD:
+				 diagnose(DIAG_DEBUG, DBG_BUILTIN, "bf1", 0, 0, "n:%s h:%s", 
+				 		Value_AsCStr(needle), Value_AsCStr(haystack));
 				if (Value_IsWord(needle))
 					ret = Value_Number(TO_MEANS_INDEX(
 					                       mstring_find(Value_AsWord(needle), Value_AsWord(haystack))));
 				break;
 			default:
-				diagnose(DIAG_ERROR, DBG_BUILTIN, "bf", 0, 0, "unsupported type");
+				diagnose(DIAG_ERROR, DBG_BUILTIN, "bf2", 0, 0, "unsupported type");
 				break;
 			}
 	Value_Free(needle);
 	Value_Free(haystack);
 	return ret;
 	}
+	
 static struct value builtin_first(struct scope *scope)
 	{
 	struct value arg = sym_get_value("_first_1", scope);   /* or however the first arg is bound */
@@ -428,7 +440,7 @@ static struct value builtin_insert(struct scope *scope)
 	return ret;
 	}
 
-static struct value builtin_push(struct scope *scope)
+static struct value builtin_push(struct scope *scope) /* def */
 	{
 	struct value small = sym_get_value("_push_1", scope);
 	struct value cont  = sym_get_value("_push_2", scope);
@@ -450,20 +462,23 @@ static struct value builtin_push(struct scope *scope)
 		}
 	return ret;
 	}
-static struct value builtin_pop(struct scope *scope)
+static struct value builtin_pop(struct scope *scope) /* def */
 	{
 	struct value arg = sym_get_value("_pop_1", scope);
 	struct value ret = Value_Empty();
 	/**/
-	if (Value_Type(arg) == T_LIST && Value_IsList(arg))
+	if (Value_IsList(arg))
 		{
-		ret = list_first(Value_AsList(arg));
-		list_split(Value_AsList(arg));
+		ret = list_pop(Value_AsList(arg));
+		}
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_BUILTIN, "bpo", 0,0, "arg is not a list");
 		}
 	return ret;
 	}
 
-/* static struct value builtin_join(struct scope *scope)
+/* static struct value builtin_join(struct scope *scope) / * def * /
     {
     struct value sep  = sym_get_value("_join_1", scope);
     struct value cont = sym_get_value("_join_2", scope);

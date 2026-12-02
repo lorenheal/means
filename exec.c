@@ -336,7 +336,18 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				break;
 				}
 			case ST_RETURN:
-				return build_arguments_list(s->args, scope);
+				{
+				int len = arglist_length(s->args);
+				if (len > 1)
+					return build_arguments_list(s->args, scope);
+				if (len == 1) {
+					struct value v = eval_expr(s->args->expr, scope);
+					if (Value_Type(v) == T_LIST)
+						return build_arguments_list(s->args, scope);  /* already a list */
+					return v;   /* bare value */
+				}
+				return Value_Empty();
+				}
 			case ST_IF:
 				{
 				struct value cond = eval_expr(s->expr, scope);

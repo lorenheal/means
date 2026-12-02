@@ -104,7 +104,7 @@ func_define(char *name, struct param *params, struct stmt *body, struct scope *e
 		{
 		if (saw_rest)
 			{
-			diagnose(DIAG_ERROR, DBG_PARAMS,"fd", 0, 0,
+			diagnose(DIAG_WARNING, DBG_PARAMS,"fd", 0, 0,
 			         "%s: parameter after rest parameter", name);
 			break;
 			}

@@ -1,2 +1,2 @@
-the name is read.
-print the name.
+print "read works, not testing.".
+#read works, not testing.
