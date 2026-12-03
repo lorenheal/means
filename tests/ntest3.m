@@ -7,14 +7,16 @@ if the count is greater than 3 then print "big".
 #big
  #error here
 	#if the count less than 3 then do print "small". done else print "not small".
-	# while the count less than 10 do
-	#   the count is the count plus 1.
-	# done.
-	#while the count stays 5 do
-	#    print the count.
-	#	the count is the count minus 1.
-	#done.
-
+while the count is less than 10 do
+   the count is the count plus 1.
+done
+print the count.
+#10
+while the count stays 5 do
+	the count is the count minus 2.
+done
+print the count.
+#10
 to double the n is 0 means to do
     return the n times 2.
 done.
@@ -43,11 +45,11 @@ to wordmatch the word1 is like "apples"
 done.
 
 to greet the name is "guest" means to do
-    the result is "<growl>" and the name.
     to wag the name is like "" means to do
+    	the local is "<growl>" and the name.
         if wordmatch the name with "Diesel" then
-            the result is "<wag>" and the name.
-        return the result.
+            the local is "<wag>" and the name.
+        return the local.
     done.
     return wag the name.
 done.

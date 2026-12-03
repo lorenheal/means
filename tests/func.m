@@ -39,7 +39,7 @@ TO double THE n is 0 MEANS to return the n times 2.
  # once more, but with a block
  #
 TO redouble THE n is 0.0 MEANS to do return the n times 2. done.
-TO redouble THE n is 0 MEANS to do return the n times 2.0. done.
+TO redouble THE n is 0 MEANS to do return the n times 2.0 . done.
 
 the x is 7.
 print the x.

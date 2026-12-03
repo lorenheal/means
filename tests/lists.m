@@ -30,7 +30,7 @@ print "tail:" and  the tail.
 #tail: 1 2 3 4
  # find
 the words are "apple" and "banana" and "cherry".
-print "find:" and find "banana" and the words.
+print "find:" and find "banana" into the words.
 #find: 2
  # join
  # print join a string " - " and a list the words.

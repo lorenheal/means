@@ -5,7 +5,7 @@ print the pi.
 To subfunction means to do
 	the pi is 22.0 over 7.   #can assign to local variable pi.
 	the e is constant 2.7182818284.
-	the e is 2.7.i           #cannot assign to local constant e.
+	the e is 2.7.           #cannot assign to local constant e.
 	print the e.
 	print the pi.
 done.

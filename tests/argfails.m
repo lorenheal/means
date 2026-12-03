@@ -5,35 +5,35 @@ the blargs are "Point 1" and "b" and "pt three".
  #number argument defaults to 0
 TO show the fid is 0 MEANS TO
 DO
-	print "s[" and the fid and "]snd" .
+	print "snd[" and the fid and "]" .
 DONE.
 
  #list argument required
-TO show the fid is like empty and the x is 0 MEANS TO
+TO show the x is 0 and the fid is like empty MEANS TO
 DO
-	print "s[" and the fid and the x and "]slr" .
+	print "slr[" and the fid and the x and "]" .
 DONE.
 
  # list argument required
 TO prove the argue is like 0 MEANS TO
 DO
-	print "p[" and the argue and "]pnr" .
+	print "pnr[" and the argue and "]" .
 	return the argue.
 DONE.
 
 prove.
-#[rmf0:p] prove requires 1 list argument, not 0 arguments.
+#[rmf0:p] prove requires 1 number argument, not 0 arguments.
 show.
-#s[ 0 ]snd
+#snd[ 0 ]
 show empty.
-#s[ ]slr
+#slr[ ]
 prove empty.
-#[rmf0:p] prove requires 1 list argument, not 1 number.
+ #[rmf0:p] prove requires 1 number argument, not 1 list.
 show the args.
-#s[ 1 2 three ]slr
+#slr[ 1 2 three ]
 show 3.
-#s[ 3 ]snd
+#snd[ 3 ]
 prove 3.
-#p[ 3 ]pnr
+#pnr[ 3 ]
 show "word".
 #[rmf0:p] show requires 1 list argument, not 1 word.

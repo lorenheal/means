@@ -10,5 +10,5 @@ if  quantity the x is greater than 1 end quantity
 	logical or 
 	quantity the y is greater than 100 end quantity 
 	logical and 
-	quantity the z is greater than 1 end quantity then print "true.".
+	quantity the z is greater than 1 end quantity then print "true".
 #true

@@ -217,20 +217,25 @@ params_match(const struct func *f, struct value *argv, int argc) /* def */
 	{
 	match_result result = MATCH_OK;
 	const struct param *p;
-	int i, fixed, required;
+	int fixed, required;
 	diagnose(DIAG_DEBUG, DBG_PARAMS, "pm0", 0, 0,
-         "enter %s argc=%d params=%p", f ? f->name : "(null)", argc,
-         f ? (void *)f->params : NULL);
+	         "enter %s argc=%d params=%p", f ? f->name : "(null)", argc,
+	         f ? (void *)f->params : NULL);
 	if (!f)
 		result = MATCH_NULL_FUNC;
 	else
 		{
 		fixed = func_param_count(f);
 		required = 0;
-		for (p = f->params; p; p = p->next)
+		int pos=0;
+		for (p = f->params; p; p = p->next,pos++)
 			{
 			if(p->required)
+				{
 				required++;
+				if (pos >= argc)
+					result = MATCH_TOO_FEW;
+				}
 			}
 		if (!(f->is_rest && fixed == 0))
 			{
@@ -240,25 +245,21 @@ params_match(const struct func *f, struct value *argv, int argc) /* def */
 				result = MATCH_TOO_MANY;
 			else
 				{
-				for (p = f->params, i = 0;
-				        p && i < argc && result == MATCH_OK;
-				        p = p->next, i++)
+				int pos = 0;
+				for (p = f->params; p && result == MATCH_OK; p = p->next, pos++)
 					{
-					enum vtype want = p->vtype;
-					struct value got = argv[i];
-					if (p->is_rest)
-						continue;   /* rest collects whatever remains */
-				/*	if (want != T_UNTYPED && want != T_ANY && want != T_LIST
-					        && Value_IsList(got)
-					        && list_length(Value_AsList(got)) == 1)
-						got = list_first(Value_AsList(got));
-				*/
-					diagnose(DIAG_DEBUG, DBG_PARAMS, "pm1", 0, 0,
-					         "want %d got %d", want, Value_Type(got));
-					if (want != T_UNTYPED && want != T_ANY && want != Value_Type(got))
-						result = MATCH_TYPE_MISMATCH;
-					diagnose(DIAG_DEBUG, DBG_PARAMS, "pm2", 0, 0,
-					         "%s want %d got %d", p->name, p->vtype, Value_Type(got));
+					if (p->required && pos >= argc)
+						{
+						result = MATCH_TOO_FEW;
+						break;
+						}
+					if (pos < argc && !p->is_rest)
+						{
+						enum vtype want = p->vtype;
+						struct value got = argv[pos];
+						if (want != T_UNTYPED && want != T_ANY && want != Value_Type(got))
+							result = MATCH_TYPE_MISMATCH;
+						}
 					}
 				}
 			}

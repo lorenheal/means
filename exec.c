@@ -78,7 +78,8 @@ static struct func *
 find_matching_func(const char *name, struct value *argv, int argc, /* def */
                    struct scope *scope, match_result *out_mr)
 {
-    struct func *f = sym_find_function(name, scope);
+    struct func *first = sym_find_function(name, scope);
+    struct func *f = first;
     match_result mr = MATCH_TYPE_MISMATCH;
     while (f) {
         mr = params_match(f, argv, argc);
@@ -88,7 +89,7 @@ find_matching_func(const char *name, struct value *argv, int argc, /* def */
     }
     if (out_mr)
         *out_mr = mr;
-    return f;   /* NULL if none matched */
+    return f ? f : first;   /* the match, or the first, or NULL if none matched */
 }
 
 struct value
@@ -101,7 +102,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 	struct value result = Value_Empty();
 	diagnose(DIAG_DEBUG, DBG_EXEC, "cf", 0, 0, "match %s %d mr: %d",
 	         (f && f->name) ? f->name : "(null)", argc, mr);
-	if (f)
+	if (f && mr == MATCH_OK)
 		{
 		struct scope *lex = func_lexical_scope(f);
 		struct scope *parent = lex->outer;
@@ -134,7 +135,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 		}
 	else
 		{
-		report_match_failure(name, mr, NULL, argc);
+		report_match_failure(name, mr, f, argc);
 		}
 	for (int i = 0; i < argc; i++)
 		Value_Free(argv[i]);
@@ -150,9 +151,9 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 enum vtype result_type(struct value a, struct value b) /* def */
 	{
 	int ret = T_UNTYPED;
-	if ((Value_Type(a) == T_DECIMAL) || (Value_Type(a) == T_DECIMAL))
+	if ((Value_Type(a) == T_DECIMAL) || (Value_Type(b) == T_DECIMAL))
 		ret = T_DECIMAL;
-	else if ((Value_Type(b) == T_NUMBER) && (Value_Type(b) == T_NUMBER))
+	else if ((Value_Type(a) == T_NUMBER) && (Value_Type(b) == T_NUMBER))
 		ret = T_NUMBER;
 	return ret;
 	}
@@ -261,6 +262,10 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 							break;
 						case AT_MOST:
 							res = ld <= rd;
+							is_comparison = 1;
+							break;
+						case STAYS:
+							res = ld == rd;
 							is_comparison = 1;
 							break;
 						default:

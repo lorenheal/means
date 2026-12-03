@@ -1,0 +1,7 @@
+[rmf0:p] prove requires 1 number argument, not 0 arguments.
+snd[ 0 ]
+slr[ ]
+slr[ 1 2 three ]
+snd[ 3 ]
+pnr[ 3 ]
+[rmf0:p] show requires 1 list argument, not 1 word.
