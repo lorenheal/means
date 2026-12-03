@@ -14,8 +14,7 @@ DO
 DONE.
 
 prove.
- ##prove: too few arguments (got 0, need 1)
-#[rmf0:p] match failure with null function (prove, argc 0)
+#[rmf:p] prove requires 1 list argument, not 0 arguments
 show.
 #s[ ]
 show empty.

@@ -5,6 +5,17 @@
 #include "meanslist.h"
 #include "mstring.h"
 
+const char *Value_TypeName(enum vtype t)
+{
+    switch (t) {
+    case T_NUMBER:  return "number";
+    case T_DECIMAL: return "decimal";
+    case T_WORD:  return "word";
+    case T_LIST:    return "list";
+    case T_BOOL:    return "boolean";
+    default:        return "value";
+    }
+}
 
 struct value Value_Empty(void) /* def */
 	{

@@ -75,34 +75,35 @@ eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /*
 	}
 
 static struct func *
-find_matching_func(const char *name, struct value *argv, int argc, /* def */
-                   struct scope *scope, match_result *out_mr)
-{
-    struct func *first = sym_find_function(name, scope);
-    struct func *f = first;
-    match_result mr = MATCH_TYPE_MISMATCH;
-    while (f) {
-        mr = params_match(f, argv, argc);
-        if (mr == MATCH_OK)
-            break;
-        f = func_next_overload(f);
-    }
-    if (out_mr)
-        *out_mr = mr;
-    return f ? f : first;   /* the match, or the first, or NULL if none matched */
-}
+find_matching_func(const char *name, struct value *argv, int argc,
+                   struct scope *scope, match_info *out_mi)
+	{
+	struct func *first = sym_find_function(name, scope);
+	struct func *f = first;
+	match_info mi = { MATCH_TYPE_MISMATCH, NULL, T_UNTYPED, argc };
+	while (f)
+		{
+		mi = params_match(f, argv, argc);
+		if (mi.code == MATCH_OK)
+			break;
+		f = func_next_overload(f);
+		}
+	if (out_mi)
+		*out_mi = mi;
+	return f ? f : first;
+	}
 
 struct value
 call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 	{
 	int argc = 0;
 	struct value *argv = eval_args_for_match(args, scope, &argc);
-	match_result mr = MATCH_NULL_FUNC;
-	struct func *f = find_matching_func(name, argv, argc, scope, &mr);
 	struct value result = Value_Empty();
+	match_info mi = { MATCH_NULL_FUNC, NULL, T_UNTYPED, 0 };
+	struct func *f = find_matching_func(name, argv, argc, scope, &mi);
 	diagnose(DIAG_DEBUG, DBG_EXEC, "cf", 0, 0, "match %s %d mr: %d",
-	         (f && f->name) ? f->name : "(null)", argc, mr);
-	if (f && mr == MATCH_OK)
+	         (f && f->name) ? f->name : "(null)", argc, mi.code);
+	if (f && mi.code == MATCH_OK)
 		{
 		struct scope *lex = func_lexical_scope(f);
 		struct scope *parent = lex->outer;
@@ -135,7 +136,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 		}
 	else
 		{
-		report_match_failure(name, mr, f, argc);
+		report_match_failure(name, &mi);
 		}
 	for (int i = 0; i < argc; i++)
 		Value_Free(argv[i]);

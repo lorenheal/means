@@ -25,23 +25,23 @@ struct param *param_new(const char *name, struct value init) /* def */
 	return p;
 	};
 
-	/*
-	struct param {
-    char *name;
-    enum vtype vtype;
-    struct value init;          compile-time default 
-    struct param *next;
-    int required;    1 = IS LIKE, 0 = has default 
-    int is_rest;
-	*/
+/*
+struct param {
+char *name;
+enum vtype vtype;
+struct value init;          compile-time default
+struct param *next;
+int required;    1 = IS LIKE, 0 = has default
+int is_rest;
+*/
 
 void show_param(struct param *p, const char *where, int line)
 	{
 	if (!where) where="where?";
 	if(p)
 		diagnose(DIAG_DEBUG,DBG_PARAMS,where,line,0,
-			"[(%d) p:%s [def:%s] n:%p %s %s]", (int) p->vtype, p->name, 
-			p->init, p->next, (p->required?"required":"default"), (p->is_rest?"rest":"not rest"));
+		         "[(%d) p:%s [def:%s] n:%p %s %s]", (int) p->vtype, p->name,
+		         p->init, p->next, (p->required?"required":"default"), (p->is_rest?"rest":"not rest"));
 	else
 		diagnose(DIAG_DEBUG,DBG_PARAMS,where,line,0,"p:(nil)");
 	}
@@ -61,14 +61,14 @@ struct param *param_append(struct param *list, const char *name, struct value in
 struct param *param_from_decl(const char *name, struct expr *exemplar,    /* def */
                               int has_default, struct scope *scope)
 	{
-    /* Discover type (and default value if has_default!=0) from the exemplar. */
-    struct value v = eval_expr(exemplar, scope);
+	/* Discover type (and default value if has_default!=0) from the exemplar. */
+	struct value v = eval_expr(exemplar, scope);
 	struct param *p = param_new(name, v);
 	if(Value_Type(v) ==T_LIST) /* FIXME */
 		p->is_rest = 1;
 	p->required = !has_default;
-    Value_Free(v);
-    return p;
+	Value_Free(v);
+	return p;
 	}
 
 struct param *param_append_from_decl(struct param *list,  const char *name, /* def */
@@ -87,33 +87,34 @@ struct param *param_append_from_decl(struct param *list,  const char *name, /* d
 	}
 
 struct param *param_from_type(const char *name, enum vtype t, int required) /* def */
-{
-    struct value v = Value_EmptyType(t);
-    struct param *p = param_new(name, v);   /* copies the empty value */
-    p->required = required;
-    return p;
-}
+	{
+	struct value v = Value_EmptyType(t);
+	struct param *p = param_new(name, v);   /* copies the empty value */
+	p->required = required;
+	return p;
+	}
 
 struct param *param_link(struct param *list, struct param *p) /* def */
-{
-    if (!p) return list;
-    if (!list) return p;
+	{
+	if (!p) return list;
+	if (!list) return p;
 
-    /* reject anything after a rest parameter */
-    for (struct param *q = list; q; q = q->next)
-        if (q->is_rest) {
-            diagnose(DIAG_ERROR, DBG_PARAMS, "pl", 0, 0,
-                     "parameter after rest parameter");
-            param_free(p);
-            return list;
-        }
+	/* reject anything after a rest parameter */
+	for (struct param *q = list; q; q = q->next)
+		if (q->is_rest)
+			{
+			diagnose(DIAG_ERROR, DBG_PARAMS, "pl", 0, 0,
+			         "parameter after rest parameter");
+			param_free(p);
+			return list;
+			}
 
-    struct param *tail = list;
-    while (tail->next)
-        tail = tail->next;
-    tail->next = p;
-    return list;
-}
+	struct param *tail = list;
+	while (tail->next)
+		tail = tail->next;
+	tail->next = p;
+	return list;
+	}
 
 void
 param_free(struct param *list) /* def */
@@ -190,7 +191,7 @@ arglist_last(struct argnode *donkey)
 	return donkey;
 	}
 
-int 
+int
 arglist_length(struct argnode *donkey) /* def */
 	{
 	int ret = 0;
@@ -212,55 +213,43 @@ arglist_free(struct argnode *list) /* def */
 		}
 	}
 
-match_result
+match_info
 params_match(const struct func *f, struct value *argv, int argc) /* def */
 	{
-	match_result result = MATCH_OK;
+	match_info result = { MATCH_OK, NULL, T_UNTYPED, argc };
 	const struct param *p;
-	int fixed, required;
-	diagnose(DIAG_DEBUG, DBG_PARAMS, "pm0", 0, 0,
-	         "enter %s argc=%d params=%p", f ? f->name : "(null)", argc,
-	         f ? (void *)f->params : NULL);
+	int pos, fixed;
+
 	if (!f)
-		result = MATCH_NULL_FUNC;
-	else
 		{
-		fixed = func_param_count(f);
-		required = 0;
-		int pos=0;
-		for (p = f->params; p; p = p->next,pos++)
+		result.code = MATCH_NULL_FUNC;
+		return result;
+		}
+
+	fixed = func_param_count(f);
+	if (argc > fixed && !func_is_rest(f))
+		{
+		result.code = MATCH_TOO_MANY;
+		return result;
+		}
+
+	for (p = f->params, pos = 0; p && result.code == MATCH_OK; p = p->next, pos++)
+		{
+		if (p->required && pos >= argc)
 			{
-			if(p->required)
-				{
-				required++;
-				if (pos >= argc)
-					result = MATCH_TOO_FEW;
-				}
+			result.code   = MATCH_TOO_FEW;
+			result.failed = p;
+			result.got    = T_UNTYPED;
 			}
-		if (!(f->is_rest && fixed == 0))
+		else if (pos < argc && !p->is_rest)
 			{
-			if (argc < required)
-				result = MATCH_TOO_FEW;
-			else if (argc > fixed && !func_is_rest(f))
-				result = MATCH_TOO_MANY;
-			else
+			enum vtype want = p->vtype;
+			enum vtype got  = Value_Type(argv[pos]);
+			if (want != T_UNTYPED && want != T_ANY && want != got)
 				{
-				int pos = 0;
-				for (p = f->params; p && result == MATCH_OK; p = p->next, pos++)
-					{
-					if (p->required && pos >= argc)
-						{
-						result = MATCH_TOO_FEW;
-						break;
-						}
-					if (pos < argc && !p->is_rest)
-						{
-						enum vtype want = p->vtype;
-						struct value got = argv[pos];
-						if (want != T_UNTYPED && want != T_ANY && want != Value_Type(got))
-							result = MATCH_TYPE_MISMATCH;
-						}
-					}
+				result.code   = MATCH_TYPE_MISMATCH;
+				result.failed = p;
+				result.got    = got;
 				}
 			}
 		}
@@ -268,41 +257,27 @@ params_match(const struct func *f, struct value *argv, int argc) /* def */
 	}
 
 void
-report_match_failure(const char *name, match_result mr, /* def */
-                     const struct func *f, int argc)
+report_match_failure(const char *name, const match_info *mi) /* def */
 	{
-	int need = -1 ; 
-	if (!f)
+	if (!mi->failed)
 		{
-		if(!name) name = "(unnamed)";
-        diagnose(DIAG_ERROR, DBG_PARAMS, "rmf0", 0, 0,
-                 "match failure with null function (%s, argc %d)", name, argc);
+		diagnose(DIAG_ERROR, DBG_PARAMS, "rmf", 0, 0,
+		         "%s: %s", name,
+		         mi->code == MATCH_TOO_FEW  ? "too few arguments" :
+		         mi->code == MATCH_TOO_MANY ? "too many arguments" :
+		         "no match");
+		return;
 		}
+
+	const char *want = Value_TypeName(mi->failed->vtype);
+	if (mi->got == T_UNTYPED)
+		diagnose(DIAG_ERROR, DBG_PARAMS, "rmf", 0, 0,
+		         "%s requires 1 %s argument, not %d arguments",
+		         name, want, mi->argc);
 	else
-		{
-		switch (mr)
-			{
-			case MATCH_TOO_FEW:
-				diagnose(DIAG_ERROR, DBG_PARAMS,"rmf1", 0, 0,
-						 "%s: too few arguments (got %d, need %d)",
-						 name, argc, need);
-				break;
-			case MATCH_TOO_MANY:
-				diagnose(DIAG_ERROR, DBG_PARAMS,"rmf2", 0, 0,
-						 "%s: too many arguments (got %d, need %d)",
-						 name, argc, need);
-				break;
-			case MATCH_TYPE_MISMATCH:
-				diagnose(DIAG_ERROR, DBG_PARAMS,"rmf3", 0, 0,
-						 "%s: argument type mismatch", name);
-				break;
-			case MATCH_NULL_FUNC:
-			default:
-				diagnose(DIAG_ERROR, DBG_PARAMS,"rmf4", 0, 0,
-						 "undefined function: %s", name);
-				break;
-			}
-		}
+		diagnose(DIAG_ERROR, DBG_PARAMS, "rmf", 0, 0,
+		         "%s requires 1 %s argument, not 1 %s",
+		         name, want, Value_TypeName(mi->got));
 	}
 
 void
@@ -327,15 +302,15 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /
 		else
 			{
 			v = list_first(lst);
-		/*	if (want != T_UNTYPED && want != T_ANY && want != T_LIST
-			        && Value_IsList(v)
-			        && list_length(Value_AsList(v)) == 1)
-				{
-				struct value elem = list_first(Value_AsList(v));
-				Value_Free(v);
-				v = elem;
-				}
-		*/
+			/*	if (want != T_UNTYPED && want != T_ANY && want != T_LIST
+				        && Value_IsList(v)
+				        && list_length(Value_AsList(v)) == 1)
+					{
+					struct value elem = list_first(Value_AsList(v));
+					Value_Free(v);
+					v = elem;
+					}
+			*/
 			lst = list_rest(lst);
 			}
 		/* rest parameter receives the entire remaining list */

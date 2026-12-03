@@ -62,6 +62,7 @@ struct mstring *Value_AsWord(struct value v);
 /* Value_Type and Value_Is* just return enum or bool values */
 int          Value_Equal(struct value a, struct value b); 
 enum vtype   Value_Type(struct value v);        /*  */
+const char * Value_TypeName(enum vtype t);        /*  */
 int          Value_IsDecimal(struct value v);
 int          Value_IsEmpty(struct value v);
 int          Value_IsTrue(struct value v);
