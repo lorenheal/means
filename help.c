@@ -185,26 +185,6 @@ void debug_usage(void) /* def */
 	fputc('\n', stderr);
 	}
 
-/*
-* diagnose(severity, area, line, col, fmt, \ldots)
-* - errors always print and increment a count; debug prints only if the area bit is set.
-* - yyerror and the runtime “undefined” paths call it.
-* - main returns non-zero if the count is non-zero. One exit point.
-* - Optional: print the offending line with a caret.
-* - Column can wait if you do not have it yet.
-
-void diagnose(int severity, int area, int line, int col, const char *fmt, ...) 
-{
-    va_list ap;
-    va_start(ap, fmt);
-    vfprintf(stdout, fmt, ap);   / * or stderr, but pick one * /
-    va_end(ap);
-    fflush(stdout);
-}
-setvbuf(stdout, NULL, _IONBF, 0);
-setvbuf(stderr, NULL, _IONBF, 0);
-
-*/
 
 static const char *area_letters(unsigned area, char *buf, int n)
 	{
@@ -216,7 +196,17 @@ static const char *area_letters(unsigned area, char *buf, int n)
 	return buf;
 	}
 
-/* enum severity { DIAG_FATAL, DIAG_DEBUG, DIAG_WARNING, DIAG_ERROR };*/
+
+/*
+* diagnose(severity, area, where, line, col, fmt, \ldots)
+* - errors always print and increment a count; debug prints only if the area bit is set.
+* - where is a unique informal code: module initial, the first letters of function name 
+* - yyerror and the runtime “undefined” paths call it.
+* - main returns non-zero if the count is non-zero. One exit point.
+* - Optional: print the offending line with a caret.
+*/
+/* enum severity { DIAG_FATAL, DIAG_ERROR, DIAG_WARNING, DIAG_DEBUG};*/
+/* diagnose may read members directly; it must not fail */
 
 void diagnose(enum severity sev, unsigned area, const char *where,
               int line, int col, const char *fmt, ...)

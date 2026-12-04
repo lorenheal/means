@@ -50,8 +50,6 @@ struct param *param_append(struct param *list, const char *name, struct value in
 struct param *param_from_decl(const char *name, struct expr *e, int init, struct scope *scope);
 struct param *param_append_from_decl(struct param *list, const char *name,
                                      struct expr *e, int init, struct scope *scope);
-struct argnode * arglist_last(struct argnode *donkey);
-int arglist_length(struct argnode *donkey);
 
 struct param *param_link(struct param *list, struct param *p);
 
@@ -66,11 +64,15 @@ struct argnode
 	struct argnode *next;
 	};
 
-struct argnode *argnode_next(struct argnode *a);
+int arglist_length(struct argnode *donkey);
+struct argnode *argnode_next(const struct argnode *a);
+struct expr *argnode_expr(const struct argnode *a);
 struct argnode *argnode_new(struct expr *e);
+
 struct argnode *arglist_new(struct expr *e);
 struct argnode *arglist_append(struct expr *e, struct argnode *list);
 struct argnode *arglist_append_tail(struct argnode *arglist_tail, struct argnode *donkey);
+struct argnode * arglist_last(struct argnode *donkey);
 
 void            arglist_free(struct argnode *list);
 

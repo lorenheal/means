@@ -43,6 +43,31 @@ void dump_chain(struct scope *s, int depth)
 		}
 	}
 
+struct sym *scope_syms(struct scope *scope)
+	{
+	return (scope ? scope->syms : NULL);
+	}
+
+struct scope *scope_activation(struct scope *scope)
+	{
+	return (scope ? scope->activation : NULL);
+	}
+
+struct scope *scope_set_activation(struct scope *act, struct scope *scope)
+	{
+	if(scope)
+		scope->activation = act; /* it's ok for act to be NULL */
+	else
+		diagnose(DIAG_ERROR, DBG_SYMTAB, "ssa", 0,0, "NULL scope");
+	return(act);	
+	}
+
+struct scope *scope_outer(struct scope *scope)
+	{
+	return (scope ? scope->outer : NULL);
+	}
+
+
 void
 scope_free(struct scope *s) /* def */
 	{

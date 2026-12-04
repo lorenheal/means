@@ -128,8 +128,14 @@ param_free(struct param *list) /* def */
 		}
 	}
 
+struct expr *
+argnode_expr(const struct argnode *a) /* def */
+	{
+	return((a)?(a->expr):(NULL));
+	}
+
 struct argnode *
-argnode_next(struct argnode *a) /* def */
+argnode_next(const struct argnode *a) /* def */
 	{
 	return((a)?(a->next):(NULL));
 	}
@@ -140,10 +146,10 @@ argnode_new(struct expr *e) /* def */
 	struct argnode *a = calloc(1, sizeof *a);
 	if (!a)
 		{
-		diagnose(DIAG_ERROR, DBG_PARAMS, "an", 0, 0, "out of memory");
-		exit(1);
+		diagnose(DIAG_FATAL, DBG_PARAMS, "an", 0, 0, "out of memory");
 		}
 	a->expr = e;
+	a->next = NULL;
 	return a;
 	}
 

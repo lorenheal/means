@@ -24,8 +24,8 @@ stmt_new(enum stype st) /* def */
 	struct stmt *s = calloc(1, sizeof *s);
 	if (!s)
 		{
-		diagnose(DIAG_ERROR, DBG_AST, "sn", yylineno, 0, "out of memory");
-		exit(1);
+		diagnose(DIAG_FATAL, DBG_AST, "sn", yylineno, 0, "out of memory");
+		/* never reached */
 		}
 	s->stype = st;
 	s->line = yylineno;
@@ -38,8 +38,8 @@ expr_new(enum etype et) /* def */
 	struct expr *e = calloc(1, sizeof *e);
 	if (!e)
 		{
-		diagnose(DIAG_ERROR, DBG_AST, "en", yylineno, 0, "out of memory");
-		exit(1);
+		diagnose(DIAG_FATAL, DBG_AST, "en", yylineno, 0, "out of memory");
+		/* never reached */
 		}
 	e->etype = et;
 	e->line = yylineno;
@@ -116,13 +116,13 @@ stmt_call(char *name, struct argnode *args) /* def */
 
 struct argnode *pack_if_multi(struct argnode *args) /* def */
 	{
+	struct argnode *ret = args;
 	int n = 0;
-	for (struct argnode *a = args; a; a = argnode_next(a))
+	for (struct argnode *a = args; a; a = argnode_next(a)) /* doesn't alter args */
 		n++;
-	if (n <= 1)
-		return args;                 /* 0 or 1: leave unchanged */
-	struct expr *lst = ev_list(args);
-	return arglist_new(lst);
+	if (n > 1)
+		ret = arglist_new(ev_list(args));
+	return ret;
 	}
 
 struct expr *
@@ -190,6 +190,32 @@ ev_call(char *name, struct argnode *args) /* def */
 	return e;
 	}
 
+struct argnode *expr_args(const struct expr *e)
+	{
+	return(e ? e->args : NULL); 
+	}
+
+stuct value expr_value(const struct expr *e)
+	{
+	return(e ? e->val : NULL); 
+	}
+
+char *expr_name(const struct expr *e)
+	{
+	return(e ? e->name : NULL); 
+	}
+
+enum etype expr_type(const struct expr *e)
+	{
+	return(e ? e->etype : EV_UNDEF); 
+	}
+
+int expr_op(const struct expr *e)
+	{
+	return(e ? e->op : 0 ); 
+	}
+	
+
 /* for tree walking */
 /* in ast.c — one-liners */
 struct expr *expr_left(const struct expr *e) /* def */
@@ -244,31 +270,32 @@ free_stmts(struct stmt *s) /* def */
 void
 print_expr(struct expr *e) /* def */
 	{
-	if (!e)
-		return;
-	printf("(");
-	switch (e->etype)
+	if(NULL != e)
 		{
-		case EV_NUM:
-		case EV_WORD:
-		case EV_BOOL:
-			Value_Print(&e->val);
-			break;
-		case EV_VAR:
-			printf("%s", e->name ? e->name : "?");
-			break;
-		case EV_BINOP:
-			print_expr(expr_left(e));
-			printf(" %d ", e->op);          /* or a name for the op */
-			print_expr(expr_right(e));
-			break;
-		case EV_CALL:
-			printf("%s", e->name ? e->name : "?");
-			/* walk e->args if you have an arg printer */
-			break;
-		default:
-			printf("?");
-			break;
+		printf("(");
+		switch (e->etype)
+			{
+			case EV_NUM:
+			case EV_WORD:
+			case EV_BOOL:
+				Value_Print(&e->val);
+				break;
+			case EV_VAR:
+				printf("%s", e->name ? e->name : "?");
+				break;
+			case EV_BINOP:
+				print_expr(expr_left(e));
+				printf(" %d ", e->op);          /* or a name for the op */
+				print_expr(expr_right(e));
+				break;
+			case EV_CALL:
+				printf("%s", e->name ? e->name : "?");
+				/* walk e->args if you have an arg printer */
+				break;
+			default:
+				printf("?");
+				break;
+			}
 		}
 	printf(")");
 	}

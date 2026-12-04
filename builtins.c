@@ -97,7 +97,7 @@ void register_builtins(struct scope *global) /* def */
 				{
 				char namebuf[32];
 				struct value v = Value_EmptyType(b->types[i]);
-				snprintf(namebuf, sizeof namebuf, "_%.18s_%d", f->name, i + 1);
+				snprintf(namebuf, sizeof namebuf, "_%.18s_%d", func_name(f), i + 1);
 				func_add_param(f, namebuf, v);
 				}
 			}
@@ -180,38 +180,22 @@ static struct value
 builtin_read(struct scope *scope)
 	{
 	(void)scope;
+	struct value ret = Value_Empty();
 	char *line = NULL;
 	size_t cap = 0;
 	ssize_t n;
 	FILE *input = stdin;
 
-	/* was: n = getline(&line, &cap, yyin ? yyin : stdin); */
 	n = getline(&line, &cap, input);
-	if (n < 0)                      /* EOF or error */
+	if (n >= 0)                      /* not EOF or error */
 		{
-		free(line);
-		return Value_Empty();
+		if (n > 0 && line[n-1] == '\n')
+			line[n-1] = '\0';           /* drop the newline */
+		ret = Value_Word(line);
 		}
-	if (n > 0 && line[n-1] == '\n')
-		line[n-1] = '\0';           /* drop the newline */
-
-	struct value ret = Value_Word(line);
 	free(line);
 	return ret;
 	}
-/*
-static int
-optional_count(struct scope *scope)
-	{
-	struct list *args = get_arguments(scope);
-	if (list_isempty(args))
-		return 1;
-	struct value v = list_first(args);
-	int n = Value_IsNumber(v) ? (int)Value_AsNumber(v) : 1;
-	Value_Free(v);
-	return n > 0 ? n : 1;
-	}
-*/
 
 static struct value builtin_space(struct scope *scope)
 	{
@@ -497,23 +481,6 @@ static struct value builtin_pop(struct scope *scope) /* def */
         ret = Value_Word(mstring_cstr(n));
         }
     return ret;
-    }
-*/
-/*
-static struct value builtin_roll(struct scope *scope)
-    {
-    struct list *lst = list_new();
-    / * pure rest: walk the scope for every argument bound under numeric names * /
-    for (int i = 1; ; i++)
-        {
-        char name[16];
-        snprintf(name, sizeof name, "_roll_%d", i);
-        struct sym *s = sym_find_in_scope(name, scope);
-        if (!s)
-            break;
-        list_append(s->val, lst);
-        }
-    return Value_List(lst);
     }
 */
 

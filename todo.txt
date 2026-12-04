@@ -15,3 +15,23 @@ p->name, p->vtype — used in func_param_name and func_param_vtype.
 
 Everything else in the recent files goes through the accessors. The two spots above are the only remaining leaks.
 
+- code cleanup 
+-- make all functions single-path, one return
+-- sort all function parameters little-to-big
+-- make all accessor names obvious and consistent, ala Value_[AI]s[Type]
+-- make sure modules use accessors to get to members defined elsewhere
+-- get rid of unused code (except accessors)
+-- builtins
+- test all builtins on mstrings
+- open [streamname], close [stream], read [stream], write [stream]
+- join (it's window dressing, but it's in the code unused)
+- decide if a list/roll builtin or even explicit grammar keyword is needed
+- a 'words" strtok analog builtin
+- exercise tree-making in testing
+- a 'hook' builtin to attach lists, 
+- since we have a tail pointer, give a way to use a list as a ring
+-- Deeper
+- decide on a system of semantics for conjunctions/prepositions, perhaps defining a clause as part of the grammar so "[CONJ] THE IDENT" becomes a useful tool
+- alter call_func, func_find_match, params_match, and friends to support return types
+- lambdas: an explicit/unsurprising way to pass a function as an argument and allow functions as parameters
+- 

@@ -33,6 +33,8 @@ struct func *func_next_overload(const struct func *f);
 int func_is_rest(const struct func *f);
 void func_set_is_rest(struct func *f, int is_rest);
 
+const char *func_name(const struct func *f);
+
 
 void func_add_param(struct func *f, const char *name, struct value init);
 int  func_param_count(const struct func *f);
@@ -40,7 +42,6 @@ const char *func_param_name(const struct func *f, int i);
 int  func_param_vtype(const struct func *f, int i);
 int  func_param_is_rest(const struct func *f, int i);
 
-const char *func_name(const struct func *f);
 struct scope *func_lexical_scope(const struct func *f);
 struct stmt *func_body(const struct func *f);
 struct value (*func_builtin(const struct func *f))(struct scope *);

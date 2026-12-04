@@ -10,6 +10,7 @@
 
 enum etype
 	{
+	EV_UNDEF,
 	EV_NUM,
 	EV_WORD,
 	EV_BOOL,
@@ -68,6 +69,15 @@ struct stmt *stmt_call(char *name, struct argnode *args);
 struct argnode *pack_if_multi(struct argnode *args);
 
 struct expr * expr_new(enum etype et);
+int expr_op(const struct expr *e);
+enum etype expr_type(const struct expr *e);
+char * expr_name(const struct expr *e);
+struct value expr_value(const struct expr *e);
+struct argnode * expr_args(const struct expr *e);
+
+/* for tree walking */
+struct expr *expr_left(const struct expr *e);
+struct expr *expr_right(const struct expr *e);
 
 struct expr *ev_binop(int op, struct expr *left, struct expr *right);
 struct expr *ev_number(int ival);
@@ -79,9 +89,6 @@ struct expr *ev_var(char *name);
 struct expr *ev_call(char *name, struct argnode *args);
 
 
-/* for tree walking */
-struct expr *expr_left(const struct expr *e);
-struct expr *expr_right(const struct expr *e);
 struct stmt *stmt_body(const struct stmt *s);
 struct stmt *stmt_else(const struct stmt *s);
 struct stmt *stmt_next(const struct stmt *s);

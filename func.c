@@ -36,7 +36,7 @@ func_create_builtin(const char *name, struct scope *lexical, /* def */
 	func_set_builtin(f, fn);
 	func_set_is_rest(f, is_rest);
 	return f;
-	}
+	 }
 
 void show_func(struct func *f, const char *where, int line)
 {

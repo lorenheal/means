@@ -20,7 +20,7 @@ build_arguments_list(struct argnode *args, struct scope *scope) /* def */
 	lst = list_new();
 	for (a = args; a; a = argnode_next(a))
 		{
-		struct value v = eval_expr(a->expr, scope);
+		struct value v = eval_expr(argnode_expr(a), scope);
 		list_append(v, lst);
 		Value_Free(v);          /* list_append copies */
 		}
@@ -40,8 +40,8 @@ eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /*
 		if(!argnode_next(args)) /* only one item */
 			{
 			/* single node: if its expression is not already a list, wrap it */
-			struct expr *e = args->expr;
-			if (e->etype != EV_LIST)
+			struct expr *e = argnode_expr(args); /* treats arglist as an arg */
+			if (expr_type(e) != EV_LIST)
 				{
 				struct argnode *one = arglist_new(e);
 				args = one;
@@ -62,7 +62,7 @@ eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /*
 			int i = 0;
 			for (a = args; a; a = argnode_next(a), i++)
 				{
-				ret[i] = eval_expr(a->expr, scope);
+				ret[i] = eval_expr(argnode_expr(a), scope);
 				diagnose(DIAG_DEBUG, DBG_EXEC, "eafm", 0, 0, "arg[%d] etype=%d vtype=%d lval=%p",
 						 i, a->expr->etype, ret[i].vtype,
 						 (ret[i].vtype == T_LIST) ? (void *)ret[i].lval : NULL);
@@ -106,12 +106,12 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 	if (f && mi.code == MATCH_OK)
 		{
 		struct scope *lex = func_lexical_scope(f);
-		struct scope *parent = lex->outer;
+		struct scope *parent = scope_outer(lex);
 		struct scope *local = scope_new(func_name(f), lex);
 		if (parent)
-			parent->activation = local;
+			scope_set_activation(local, parent);
 		else
-			lex->activation = local;
+			scope_set_activation(local, lex);
 		if(DEBUG(DBG_EXEC)) dump_chain(local,0);
 		struct value arguments = Value_Empty();
 		if (argc > 0)
@@ -128,9 +128,9 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 		else
 			result = exec_stmts(func_body(f), local);
 		if(parent)
-			parent->activation = NULL;
+			scope_set_activation(NULL, parent);
 		else
-			lex->activation = NULL;
+			scope_set_activation(NULL, lex);
 		Value_Free(arguments);
 		scope_free(local);
 		}
@@ -171,30 +171,30 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 	struct value z = Value_Empty();
 	if (!e)
 		return z;
-	switch (e->etype)
+	switch (expr_type(e))
 		{
 		case EV_NUM:
 		case EV_WORD:
 		case EV_BOOL:
-			return Value_Copy(e->val);
+			return Value_Copy(expr_value(e));
 		case EV_VAR:
 			{
-			struct sym *s = sym_find(e->name, scope);
+			struct sym *s = sym_find(expr_name(e), scope);
 			if (!s)
 				{
 				diagnose(DIAG_ERROR,DBG_EXEC,"exv1",e->line,0, "undefined variable: %s\n", e->name);
 				return z;
 				}
 			diagnose(DIAG_DEBUG, DBG_EXEC,"exv2", 0, 0, "lookup %s type %d", e->name, Value_Type(s->val));
-			return Value_Copy(s->val);
+			return Value_Copy(sym_value(s));
 			}
 		case EV_BINOP:
 			{
-			struct value l = eval_expr(e->left, scope);
-			struct value r = eval_expr(e->right, scope);
+			struct value l = eval_expr(expr_left(e), scope);
+			struct value r = eval_expr(expr_right(e), scope);
 			struct value result = Value_Empty();
 
-			switch (e->op)
+			switch (expr_op(e))
 				{
 				/* logical — truth-value only */
 				case LOGICAL_AND:
@@ -203,8 +203,8 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 					{
 					int lb = Value_IsTrue(l);
 					int rb = Value_IsTrue(r);
-					int res = (e->op == LOGICAL_AND) ? (lb && rb)
-					          : (e->op == LOGICAL_OR)  ? (lb || rb)
+					int res = (expr_op(e) == LOGICAL_AND) ? (lb && rb)
+					          : (expr_op(e) == LOGICAL_OR)  ? (lb || rb)
 					          :                          (lb != rb);
 					result = Value_Bool(res);
 					break;
@@ -225,7 +225,7 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 					int is_comparison = 0;
 					double res = 0.0;
 
-					switch (e->op)
+					switch (expr_op(e))
 						{
 						case PLUS:
 							res = ld + rd;
@@ -288,14 +288,14 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 			return result;
 			}
 		case EV_CALL:
-			return call_func(e->name, e->args, scope);
+			return call_func(expr_name(e), expr_args(e), scope);
 		case EV_LIST:
 			{
 			struct list *lst = list_new();
 			struct argnode *a;
-			for (a = e->args; a; a = argnode_next(a))
+			for (a = expr_args(e); a; a = argnode_next(a))
 				{
-				struct value v = eval_expr(a->expr, scope);
+				struct value v = eval_expr(argnode_expr(a), scope);
 				list_append(v, lst);
 				Value_Free(v);
 				}

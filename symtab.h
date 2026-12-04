@@ -22,7 +22,6 @@ struct scope
 	struct sym   *syms;
 	struct scope *activation;   /* runtime; set while this scope's function runs */
 	struct scope *outer;
-
 	};
 
 void dump_chain(struct scope *s, int depth);
@@ -30,6 +29,10 @@ struct value sym_value(struct sym *s);
 extern struct scope *global_scope;
 
 struct scope *scope_new(const char *name, struct scope *outer);
+struct sym *scope_syms(struct scope *scope);
+struct scope *scope_activation(struct scope *scope);
+struct scope *scope_set_activation(struct scope *act, struct scope *scope);
+struct scope *scope_outer(struct scope *scope);
 void          scope_free(struct scope *s);
 
 struct sym   *sym_find_in_scope(const char *name, struct scope *scope);
