@@ -72,15 +72,19 @@ clean:
 		  $(TESTS) $(addsuffix .o,$(TESTS)) $(addsuffix .d,$(TESTS))
 
 backup:
+	@$(MAKE) clean
 	@read -p "Comment for backup: " comment; \
 	stamp=$$(date +%Y%m%d-%H%M%S); \
 	mkdir -p old; \
 	echo "$$comment" > means-$${stamp}.txt; \
 	tar cf old/means-$${stamp}.tar means.y means.l means-$${stamp}.txt \
-		$(SRCS) $(addsuffix .c,$(TESTS)) Makefile DESIGN.md todo.md tests *.h ;  \
+	    $(SRCS) $(addsuffix .c,$(TESTS)) Makefile DESIGN.md todo.md tests *.h ;  \
 	echo "backed up to old/means-$${stamp}.tar ($$comment)"; \
 	tar -tvf old/means-$${stamp}.tar ; \
 	mv means-$${stamp}.txt old ; \
-	ls -l old/means-$${stamp}.tar
+	ls -l old/means-$${stamp}.tar ; \
+	git add . ; \
+	git commit -m "$$comment" ; \
+	git push
 
 .PHONY: all clean

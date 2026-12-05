@@ -1,0 +1,1 @@
+exec.c doesn't access struct members except in diagnose() calls

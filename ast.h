@@ -29,7 +29,8 @@ enum stype
 	ST_IF,
 	ST_WHILE,
 	ST_CALL,
-	ST_BLOCK
+	ST_BLOCK,
+	ST_UNDEF   /* error */
 	};
 
 struct expr
@@ -92,6 +93,14 @@ struct expr *ev_call(char *name, struct argnode *args);
 struct stmt *stmt_body(const struct stmt *s);
 struct stmt *stmt_else(const struct stmt *s);
 struct stmt *stmt_next(const struct stmt *s);
+
+enum stype stmt_type(const struct stmt *s);
+
+char *stmt_name(const struct stmt *s);
+struct argnode *stmt_args(const struct stmt *s);
+struct expr *stmt_expr(const struct stmt *s);
+int stmt_is_const(const struct stmt *s);
+
 void free_expr(struct expr *e);
 void free_stmts(struct stmt *s);
 
@@ -100,4 +109,3 @@ void print_stmts(struct stmt *s);
 
 
 #endif /* AST_H */
-

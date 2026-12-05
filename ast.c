@@ -18,6 +18,8 @@ struct etypename etypenames[] =
 	{EV_CALL,"EV_CALL"}
 	};
 
+
+
 static struct stmt *
 stmt_new(enum stype st) /* def */
 	{
@@ -195,9 +197,9 @@ struct argnode *expr_args(const struct expr *e)
 	return(e ? e->args : NULL); 
 	}
 
-stuct value expr_value(const struct expr *e)
+struct value expr_value(const struct expr *e)
 	{
-	return(e ? e->val : NULL); 
+	return(e ? e->val : Value_Empty()); 
 	}
 
 char *expr_name(const struct expr *e)
@@ -237,6 +239,26 @@ struct stmt *stmt_else(const struct stmt *s) /* def */
 struct stmt *stmt_next(const struct stmt *s) /* def */
 	{
 	return s ? s->next  : NULL;
+	}
+enum stype stmt_type(const struct stmt *s) /* def */
+	{
+	return s ? s->stype  : ST_UNDEF;  /* FIXME error */
+	}
+char *stmt_name(const struct stmt *s) /* def */
+	{
+	return s ? s->name  : NULL;
+	}
+struct argnode *stmt_args(const struct stmt *s) /* def */
+	{
+	return s ? s->args  : NULL;
+	}
+struct expr *stmt_expr(const struct stmt *s) /* def */
+	{
+	return s ? s->expr  : NULL;
+	}
+int stmt_is_const(const struct stmt *s) /* def */
+	{
+	return s ? s->is_const  : 0;
 	}
 
 void

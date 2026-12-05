@@ -108,6 +108,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 		struct scope *lex = func_lexical_scope(f);
 		struct scope *parent = scope_outer(lex);
 		struct scope *local = scope_new(func_name(f), lex);
+		/* push the call's activation scope */
 		if (parent)
 			scope_set_activation(local, parent);
 		else
@@ -127,6 +128,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 			result = func_builtin(f)(local);
 		else
 			result = exec_stmts(func_body(f), local);
+		/* pop the call's activation scope */
 		if(parent)
 			scope_set_activation(NULL, parent);
 		else
@@ -315,19 +317,19 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 	while (s)
 		{
 		diagnose(DIAG_DEBUG,DBG_EXEC,"es",0,0,"stype=%d\n", s->stype);
-		switch (s->stype)
+		switch (stmt_type(s))
 			{
 			case ST_ASSIGN:
 				{
-				struct value v = eval_expr(s->expr, scope);
-				if (s->is_const) Value_Set_Constant(&v);
-				sym_set_value(s->name, v, scope);
+				struct value v = eval_expr(stmt_expr(s), scope);
+				if (stmt_is_const(s)) Value_Set_Constant(&v);
+				sym_set_value(stmt_name(s), v, scope);
 				Value_Free(v);
 				break;
 				}
 			case ST_CALL:
 				{
-				struct value r = call_func(s->name, s->args, scope);
+				struct value r = call_func(stmt_name(s), stmt_args(s), scope);
 				diagnose(DIAG_DEBUG, DBG_EXEC,"esc", 0, 0,
 				         "received empty=%d\n", Value_IsEmpty(r));
 				Value_Free(r);
@@ -335,7 +337,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				}
 			case ST_BLOCK:
 				{
-				struct value r = exec_stmts(s->body, scope);
+				struct value r = exec_stmts(stmt_body(s), scope);
 				if (!Value_IsEmpty(r))
 					return r;
 				Value_Free(r);
@@ -343,25 +345,25 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				}
 			case ST_RETURN:
 				{
-				int len = arglist_length(s->args);
+				int len = arglist_length(stmt_args(s));
 				if (len > 1)
-					return build_arguments_list(s->args, scope);
+					return build_arguments_list(stmt_args(s), scope);
 				if (len == 1) {
-					struct value v = eval_expr(s->args->expr, scope);
+					struct value v = eval_expr(argnode_expr(stmt_args(s)), scope);
 					if (Value_Type(v) == T_LIST)
-						return build_arguments_list(s->args, scope);  /* already a list */
+						return build_arguments_list(stmt_args(s), scope);  /* already a list */
 					return v;   /* bare value */
 				}
 				return Value_Empty();
 				}
 			case ST_IF:
 				{
-				struct value cond = eval_expr(s->expr, scope);
+				struct value cond = eval_expr(stmt_expr(s), scope);
 				struct value r;
 				if (Value_IsTrue(cond))
-					r = exec_stmts(s->body, scope);
+					r = exec_stmts(stmt_body(s), scope);
 				else
-					r = exec_stmts(s->else_body, scope);
+					r = exec_stmts(stmt_else(s), scope);
 				Value_Free(cond);
 				if (!Value_IsEmpty(r))
 					return r;
@@ -374,20 +376,22 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				/* WARN: possible infinite loop if cond never becomes false */
 				while (Value_IsTrue(cond))
 					{
-					struct value r = exec_stmts(s->body, scope);
+					struct value r = exec_stmts(stmt_body(s), scope);
 					Value_Free(cond);
 					if (!Value_IsEmpty(r))
 						return r;
 					Value_Free(r);
-					cond = eval_expr(s->expr, scope);
+					cond = eval_expr(stmt_expr(s), scope);
 					}
 				Value_Free(cond);
 				break;
 				}
 			default:
+				diagnose(DIAG_ERROR, DBG_GRAMMAR, "xs", s->line, 0, 
+					"unknown statment n:%s %d", s->name, (int) s->stype);
 				break;
 			}
-		s = s->next;
+		s = stmt_next(s);
 		}
 	return result;
 	}
