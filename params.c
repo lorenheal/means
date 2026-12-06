@@ -306,9 +306,10 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /
 				{
 				v = list_first(lst);
 				struct list *next = list_rest(lst);
+				struct value tmp = Value_List(next);
 				if (lst != orig)          /* only free temporaries */
 					list_decref(lst);
-				lst = next;
+				lst = Value_AsList(tmp);
 				}
 			if (p->is_rest)
 				{
@@ -318,9 +319,10 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /
 					{
 					list_append(list_first(lst), rest_list);
 					struct list *next = list_rest(lst);
+					struct value tmp = Value_List(next);
 					if (lst != orig)
 						list_decref(lst);
-					lst = next;
+					lst = Value_AsList(tmp);
 					}
 				Value_Free(v);
 				v = Value_List(rest_list);

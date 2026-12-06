@@ -128,7 +128,7 @@ static struct list *get_arguments(struct scope *scope)
 	}
 
 static struct value
-builtin_print(struct scope *scope)
+builtin_print(struct scope *scope) /* dev */
 	{
 	struct list *args = get_arguments(scope);
 	struct value spc = Value_Word(" ");
@@ -140,9 +140,10 @@ builtin_print(struct scope *scope)
 		int printed = Value_IsEmpty(v) ? 0 : Value_Print(&v);
 		Value_Free(v);
 		struct list *rest = list_rest(args);
+		struct value tmp = Value_List(rest);
 		if (args != get_arguments(scope))   /* not the original */
-			list_free(args);
-		args = rest;
+			list_decref(args);
+		args = Value_AsList(tmp);
 
         if (printed && !list_isempty(args))
             {

@@ -1,0 +1,1 @@
+added tmp lists for memory management; seems goofy.
