@@ -31,6 +31,7 @@ typedef enum {
     MATCH_TYPE_MISMATCH
 } match_result;
 
+
 typedef struct {
     match_result code;
     const struct param *failed;   /* the param that rejected, or NULL */
@@ -38,6 +39,18 @@ typedef struct {
     int argc;
 } match_info;
 
+/* NOTE for future reimplmentation:
+ return value type checking should be included here.
+ call_func, find_matching_func, eval_args_for_match, params_match
+ values_new, and friends need to be refactored.
+
+A different approach entirely is needed :
+ Create a tree of valid struct funcs at runtime as functions are made and walk it 
+ - the nodes get a flag for success or failure 
+ - success is matching a tree node, which is the return value
+ - failure would report where on the tree we lost possible matching
+ No lost information, no rewalking, no ambiguous error message.
+*/
 
 void report_match_failure(const char *name, const match_info *mi);
 
@@ -68,6 +81,7 @@ int arglist_length(struct argnode *donkey);
 struct argnode *argnode_next(const struct argnode *a);
 struct expr *argnode_expr(const struct argnode *a);
 struct argnode *argnode_new(struct expr *e);
+void arglist_free(struct argnode *n);
 
 struct argnode *arglist_new(struct expr *e);
 struct argnode *arglist_append(struct expr *e, struct argnode *list);

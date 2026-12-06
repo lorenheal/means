@@ -167,13 +167,15 @@ func_param_vtype(const struct func *f, int i) /* def */
 void
 func_free(struct func *f) /* def */
 	{
-	if (!f)
-		return;
-	/**/
-	free(f->name);
-	param_free(f->params);
-	/* body owned by the statement list */
-	free(f);
+	if(f)
+		{
+		struct func *next = f->next_overload; /* the overloads are owned by the function */
+		free(f->name);
+		param_free(f->params);
+		/* body owned by the statement list */
+		free(f);
+		func_free(next); 
+		}
 	}
 
 int

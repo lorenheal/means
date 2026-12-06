@@ -159,6 +159,16 @@ arglist_new(struct expr *e) /* def */
 	return argnode_new(e);
 	}
 
+
+void arglist_free(struct argnode *n) {
+    while (n) {
+        struct argnode *next = n->next;
+        /* free_expr(n->expr);    */ 
+        free(n);
+        n = next;
+    }
+}
+
 struct argnode *
 arglist_append(struct expr *e, struct argnode *list) /* def */
 	{
@@ -206,17 +216,6 @@ arglist_length(struct argnode *donkey) /* def */
 		ret++;
 		}
 	return ret;
-	}
-
-void
-arglist_free(struct argnode *list) /* def */
-	{
-	while (list)
-		{
-		struct argnode *n = list->next;
-		free(list);
-		list = n;
-		}
 	}
 
 match_info
@@ -289,58 +288,55 @@ report_match_failure(const char *name, const match_info *mi) /* def */
 void
 bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /* def */
 	{
-	struct list *lst = NULL;
+	struct list *orig = Value_IsList(arguments) ? Value_AsList(arguments) : NULL;
+	struct list *lst  = orig;
 	struct param *p;
-	int i;
-	if (!f)
-		return;
-	if (Value_IsList(arguments))
-		lst = Value_AsList(arguments);
-	i = 0;
-	for (p = f->params; p && i < func_param_count(f); p = p->next, i++)
+	int i = 0;
+	if (f)
 		{
-		struct value v;
-		enum vtype want = p->vtype;
-		if (!lst || list_isempty(lst))
+		for (p = f->params; p && i < func_param_count(f); p = p->next, i++)
 			{
-			v = Value_Copy(p->init);
-			}
-		else
-			{
-			v = list_first(lst);
-			/*	if (want != T_UNTYPED && want != T_ANY && want != T_LIST
-				        && Value_IsList(v)
-				        && list_length(Value_AsList(v)) == 1)
-					{
-					struct value elem = list_first(Value_AsList(v));
-					Value_Free(v);
-					v = elem;
-					}
-			*/
-			lst = list_rest(lst);
-			}
-		/* rest parameter receives the entire remaining list */
-		if (p->is_rest)
-			{
-			struct list *rest_list = list_new();
-			list_append(v, rest_list);
-			while (lst && !list_isempty(lst))
+			struct value v;
+			enum vtype want = p->vtype;
+			if (!lst || list_isempty(lst))
 				{
-				list_append(list_first(lst), rest_list);
-				lst = list_rest(lst);
+				v = Value_Copy(p->init);
 				}
+			else
+				{
+				v = list_first(lst);
+				struct list *next = list_rest(lst);
+				if (lst != orig)          /* only free temporaries */
+					list_decref(lst);
+				lst = next;
+				}
+			if (p->is_rest)
+				{
+				struct list *rest_list = list_new();
+				list_append(v, rest_list);
+				while (lst && !list_isempty(lst))
+					{
+					list_append(list_first(lst), rest_list);
+					struct list *next = list_rest(lst);
+					if (lst != orig)
+						list_decref(lst);
+					lst = next;
+					}
+				Value_Free(v);
+				v = Value_List(rest_list);
+				}
+			if (want != T_UNTYPED && want != T_ANY && want != Value_Type(v))
+				{
+				diagnose(DIAG_ERROR, DBG_PARAMS, "bfp", 0, 0,
+				         "type mismatch for %s", p->name ? p->name : "?");
+				Value_Free(v);
+				return;
+				}
+			sym_set_value(p->name, v, scope);
 			Value_Free(v);
-			v = Value_List(rest_list);
 			}
-		if (want != T_UNTYPED && want != T_ANY && want != Value_Type(v))
-			{
-			diagnose(DIAG_ERROR, DBG_PARAMS,"bfp", 0, 0,
-			         "type mismatch for %s", p->name ? p->name : "?");
-			Value_Free(v);
-			return;
-			}
-		sym_set_value(p->name, v, scope);
-		Value_Free(v);
+		if (lst && lst != orig)
+			list_decref(lst);
 		}
 	}
 

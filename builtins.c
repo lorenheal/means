@@ -139,15 +139,21 @@ builtin_print(struct scope *scope)
 		struct value v = list_first(args);
 		int printed = Value_IsEmpty(v) ? 0 : Value_Print(&v);
 		Value_Free(v);
-		args = list_rest(args);
-		if (printed && !list_isempty(args))
-			{
-			Value_Print(&spc);  
-			nprinted += printed;
-			}
-		}
-	Value_Print(&nl);
-	return Value_Number(nprinted);
+		struct list *rest = list_rest(args);
+		if (args != get_arguments(scope))   /* not the original */
+			list_free(args);
+		args = rest;
+
+        if (printed && !list_isempty(args))
+            {
+            Value_Print(&spc);
+            nprinted += printed;
+            }
+        } 
+    Value_Print(&nl);
+    Value_Free(spc);
+    Value_Free(nl);
+    return Value_Number(nprinted);
 	}
 
 static struct value

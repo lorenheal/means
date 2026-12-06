@@ -27,13 +27,36 @@ build_arguments_list(struct argnode *args, struct scope *scope) /* def */
 	return Value_List(lst);
 	}
 
-/* Temporary array only for overload matching; free the array, not the values. */
+/* Temporary array of evaluated arguments for overload matching.
+   Caller frees the array and each value. */
+static struct value *
+values_new(int n)
+{
+    if (n <= 0)
+        return NULL;
+    struct value *v = calloc(n, sizeof *v);
+    /* FIXME diagnose on failure */
+    return v;
+}
+
+void values_free(int argc, struct value *argv)
+	{
+	if (argv && (argc > 0)) 
+		{
+		for(int i = 0; i < argc; i++)
+			Value_Free(argv[i]);
+		free(argv);
+		}
+	}
+
+/* Temporary array only for overload matching;  */
+/* FIXME this is completely creaky; see the reimplementation note in params.h  */
 static struct value *
 eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /* def */
 	{
 	struct value *ret = NULL;
 	int n = 0;
-	struct argnode *a;
+	struct argnode *a, *one = NULL;
 	/**/
 	if(args)
 		{
@@ -43,7 +66,7 @@ eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /*
 			struct expr *e = argnode_expr(args); /* treats arglist as an arg */
 			if (expr_type(e) != EV_LIST)
 				{
-				struct argnode *one = arglist_new(e);
+				one = arglist_new(e);
 				args = one;
 				}
 			}
@@ -51,26 +74,19 @@ eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /*
 			/* multi-node arglist (the AND form) is already correct */
 		for (a = args; a; a = argnode_next(a))
 			n++;
-		ret = calloc(n, sizeof *ret);
-		if (!ret)
+		ret = values_new(n); /* exits on failure, so presume ret is OK */
+		int i = 0;
+		for (a = args; a; a = argnode_next(a), i++)
 			{
-			*argc_out = 0;
-			/* FIXME diagnose memory error; FIXME more: argnode_new()  */
-			}
-		else
-			{
-			int i = 0;
-			for (a = args; a; a = argnode_next(a), i++)
-				{
-				ret[i] = eval_expr(argnode_expr(a), scope);
-				diagnose(DIAG_DEBUG, DBG_EXEC, "eafm", 0, 0, "arg[%d] etype=%d vtype=%d lval=%p",
-						 i, a->expr->etype, ret[i].vtype,
-						 (ret[i].vtype == T_LIST) ? (void *)ret[i].lval : NULL);
-				}
+			ret[i] = eval_expr(argnode_expr(a), scope);
+			diagnose(DIAG_DEBUG, DBG_EXEC, "eafm", 0, 0, "arg[%d] etype=%d vtype=%d lval=%p",
+					 i, a->expr->etype, ret[i].vtype,
+					 (ret[i].vtype == T_LIST) ? (void *)ret[i].lval : NULL);
 			}
 		}
 		/* else args is NULL and n is 0. */
 	*argc_out = n;
+	if(one) arglist_free(one); 
 	return ret;
 	}
 
@@ -140,9 +156,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 		{
 		report_match_failure(name, &mi);
 		}
-	for (int i = 0; i < argc; i++)
-		Value_Free(argv[i]);
-	free(argv);
+	values_free(argc, argv);
 	return result;
 	}
 
@@ -314,7 +328,8 @@ struct value
 exec_stmts(struct stmt *s, struct scope *scope) /* def */
 	{
 	struct value result = Value_Empty();
-	while (s)
+	int done = 0;
+	while (s && !done)
 		{
 		diagnose(DIAG_DEBUG,DBG_EXEC,"es",0,0,"stype=%d\n", s->stype);
 		switch (stmt_type(s))
@@ -339,22 +354,42 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				{
 				struct value r = exec_stmts(stmt_body(s), scope);
 				if (!Value_IsEmpty(r))
-					return r;
+					{
+					result = r;
+					done = 1;
+					break;
+					}
 				Value_Free(r);
 				break;
 				}
 			case ST_RETURN:
 				{
 				int len = arglist_length(stmt_args(s));
-				if (len > 1)
-					return build_arguments_list(stmt_args(s), scope);
-				if (len == 1) {
+				if(len == 0)
+					{
+					result = Value_Empty();
+					done = 1;
+					} 
+				else if (len > 1)
+					{
+					result = build_arguments_list(stmt_args(s), scope);
+					done = 1;
+					}
+				else if (len == 1) 
+					{
 					struct value v = eval_expr(argnode_expr(stmt_args(s)), scope);
 					if (Value_Type(v) == T_LIST)
-						return build_arguments_list(stmt_args(s), scope);  /* already a list */
-					return v;   /* bare value */
-				}
-				return Value_Empty();
+						{
+						Value_Free(v);
+						result = build_arguments_list(stmt_args(s), scope);  /* already a list */
+						}
+					else
+						{
+						result = v;   /* bare value */
+						}
+					done = 1;
+					}
+				break;
 				}
 			case ST_IF:
 				{
@@ -366,8 +401,12 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 					r = exec_stmts(stmt_else(s), scope);
 				Value_Free(cond);
 				if (!Value_IsEmpty(r))
-					return r;
-				Value_Free(r);
+					{
+					result = r;
+					done = 1;
+					}
+				else
+					Value_Free(r);
 				break;
 				}
 			case ST_WHILE:
@@ -379,9 +418,16 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 					struct value r = exec_stmts(stmt_body(s), scope);
 					Value_Free(cond);
 					if (!Value_IsEmpty(r))
-						return r;
-					Value_Free(r);
-					cond = eval_expr(stmt_expr(s), scope);
+						{
+						result = r; /* taking ownership */
+						done = 1;
+						break;
+						}
+					else
+						{
+						Value_Free(r);
+						cond = eval_expr(stmt_expr(s), scope);
+						}
 					}
 				Value_Free(cond);
 				break;

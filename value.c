@@ -246,7 +246,7 @@ struct value Value_List(struct list *lst) /* def */
 		{
 		v.vtype = T_LIST;
 		v.lval  = lst;
-		list_incref(lst);
+/*		list_incref(lst); */
 		}
 	return v;
 	}

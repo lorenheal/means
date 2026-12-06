@@ -126,6 +126,8 @@ int main(int argc, char *argv[])
 	if (yyin != stdin)
 		fclose(yyin);
 	free_stmts(top);               /* then release it */
+	for (struct sym *sym = global_scope->syms; sym; sym = sym->next)
+    if (sym->func) func_free(sym->func);
 	scope_free(global_scope);
 	yylex_destroy();
 	if(optstring) free(optstring);

@@ -273,21 +273,52 @@ free_expr(struct expr *e) /* def */
 	free(e);
 	}
 
-void
-free_stmts(struct stmt *s) /* def */
-	{
-	while (s)
-		{
-		/* WARN: args not freed on ST_CALL / ST_RETURN */
-		struct stmt *next = stmt_next(s);
-		free_expr(s->expr);
-		free_stmts(stmt_body(s));
-		free_stmts(stmt_else(s));
-		free(s->name);
-		free(s);
-		s = next;
-		}
-	}
+/*
+ free_stmts():
+
+* Each case frees only what that statement owns. The common free(s) 
+* and the advance to next sit outside the switch so every statement 
+* is released exactly once.
+*/
+void free_stmts(struct stmt *s) /* def */
+{
+    while (s) {
+        struct stmt *next = s->next;
+
+        switch (stmt_type(s)) {
+        case ST_CALL:
+        case ST_RETURN:
+            arglist_free(stmt_args(s));
+            break;
+
+        case ST_IF:
+            free_stmts(stmt_body(s));
+            free_stmts(stmt_else(s));
+            free_expr(stmt_expr(s));
+            break;
+
+        case ST_WHILE:
+            free_stmts(stmt_body(s));
+            free_expr(stmt_expr(s));
+            break;
+
+        case ST_BLOCK:
+            free_stmts(stmt_body(s));
+            break;
+
+        case ST_ASSIGN:
+            free_expr(stmt_expr(s));
+            free(s->name);
+            break;
+        case ST_UNDEF:
+        default:
+            break;
+        }
+
+        free(s);
+        s = next;
+    }
+}
 
 void
 print_expr(struct expr *e) /* def */

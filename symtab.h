@@ -40,6 +40,7 @@ struct sym   *sym_find(const char *name, struct scope *scope);
 struct sym   *sym_lookup_or_create(const char *name, struct scope *scope);
 void          sym_set_value(const char *name, struct value v, struct scope *scope);
 void          sym_declare(const char *name, enum vtype type, struct scope *scope);
+void          sym_free(struct sym *sym);
 
 /* #define sym_get_value(N,S) (sym_value(sym_find_in_scope((N),(S)))) */
 struct value sym_get_value(char *name, struct scope *scope);

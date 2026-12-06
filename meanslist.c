@@ -14,14 +14,17 @@ struct list *list_new(void) /* def */
 
 void list_free(struct list *lst) /* def */
 	{
-	if (!lst) return;
-	struct listnode *n = lst->head;
-	while (n)
+	if (lst)
 		{
-		struct listnode *next = n->next;
-		Value_Free(n->val);
-		free(n);
-		n = next;
+		struct listnode *n = lst->head;
+		diagnose(DIAG_DEBUG,DBG_LIST,"lf",0,0,"%p",lst);
+		while (n)
+			{
+			struct listnode *next = n->next;
+			Value_Free(n->val);
+			free(n);
+			n = next;
+			}
 		}
 	free(lst);
 	}
@@ -198,12 +201,14 @@ int list_incref(struct list *lst) /* def */
 	return(ret);
 	}
 
-int list_decref(struct list *lst) /* def */
+int list_decref(struct list *lst)
 	{
 	int ret = 0;
 	if (lst)
 		{
-		if(--lst->refcount <= 0)
+		diagnose(DIAG_DEBUG, DBG_LIST, "ld", 0, 0,
+		         "%p ref=%d", (void *)lst, lst->refcount);
+		if ((ret = --lst->refcount) == 0)
 			list_free(lst);
 		}
 	return(ret);

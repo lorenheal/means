@@ -71,11 +71,12 @@ struct scope *scope_outer(struct scope *scope)
 void
 scope_free(struct scope *s) /* def */
 	{
-	if (!s)
-		return;
-	/* WARN: symbols not freed  */
-	free(s->name);
-	free(s);
+	if(s)
+		{
+		free(s->name);
+		sym_free(s->syms);
+		free(s);
+		}
 	}
 
 static struct sym *sym_new(void) /* def */
@@ -89,6 +90,16 @@ static struct sym *sym_new(void) /* def */
 	return(sym);
 	}
 
+void sym_free(struct sym *sym) /* def */
+	{
+	if(sym)
+		{
+		if(sym->name) free(sym->name);		
+		Value_Free(sym->val);
+		if(sym->next) sym_free(sym->next);		
+		free(sym);
+		}
+	}
 
 void
 sym_define_function(const char *name, struct func *f, struct scope *scope) /* def */
