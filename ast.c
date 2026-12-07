@@ -154,8 +154,9 @@ ev_decimal(float fval) /* def */
 	}
 
 struct expr *
-ev_word(char *s) /* def */
+ev_word(char *lexs) /* def */
 	{
+	char *s = strdup(lexs);
 	struct expr *e = expr_new(EV_WORD);
 	e->val = Value_Word(s);
 	return e;
@@ -268,8 +269,8 @@ free_expr(struct expr *e) /* def */
 	free_expr(expr_left(e));
 	free_expr(expr_right(e));
 	/* free args list if present */
+	Value_Free(e->val, e->name?e->name:"free_expr");
 	free(e->name);
-	Value_Free(e->val);
 	free(e);
 	}
 

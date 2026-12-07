@@ -14,9 +14,10 @@ struct mstring {
     int   len;       * strlen(data); O(1) length
     int   size;      * allocated bytes, including the NUL
     int   refcount;
+	struct mrefhist *history;      * newest first 
 	};
 
-struct mstring *mstring_new(const char *s);
+struct mstring *mstring_new(const char *s, const char *who);
 struct mstring *mstring_incref(struct mstring *s);
 void            mstring_decref(struct mstring *s);
 const char     *mstring_cstr(const struct mstring *s);
@@ -25,6 +26,11 @@ struct mstring *mstring_split(struct mstring *s, int n);   / * split * /
 void            mstring_append(const char *extra, struct mstring *s );
 */
 
+struct mrefhist
+	{
+	const char *who;
+	struct refhist *prev;
+	};
 
 int mstring_refcount(const struct mstring *m)
 	{
@@ -36,7 +42,7 @@ char *mstring_data(struct mstring *m)
 	return m ? m->data : NULL;
 	}
 
-struct mstring *mstring_new(const char *s)
+struct mstring *mstring_new(const char *s, const char *who)
 	{
 	if(!s)
 		{
@@ -49,7 +55,8 @@ struct mstring *mstring_new(const char *s)
 		m->data = strdup(s);
 		m->len  = strlen(m->data);
 		m->size = m->len + 1;
-		m->refcount = 1;
+		m->refcount = 0; /* going to increment it right now */
+		mstring_incref(m, who);
 		}
 	else
 		{
@@ -59,27 +66,46 @@ struct mstring *mstring_new(const char *s)
 	return m;
 	}
 
-void mstring_free(struct mstring *m)
+void mstring_free(struct mstring *m, const char *who)
 	{
-	if(m && (--m->refcount < 1))
+	if(m)
 		{
-		if(m->data)
-			free(m->data);
-		free(m);
+		diagnose(DIAG_DEBUG,DBG_MSTRING,"mf",0,0,"free %p by %s on refcount %d", 
+			(void *) m, who, m->refcount);
+		if ((--m->refcount) <= 0)
+			{
+			if(m->refcount < 0)
+				{
+				diagnose(DIAG_WARNING,DBG_MSTRING,"mf",0,0,"free on refcount %d", m->refcount);
+				for (struct refhist *h = m->history; h; h = h->prev)
+					diagnose(DIAG_DEBUG,DBG_MSTRING,"mf", 0,0,"  held by %s\n", h->who);
+				}
+			if(m->data)
+				free(m->data);
+			free(m);
+			}
 		}
+	else
+		diagnose(DIAG_ERROR,DBG_MSTRING,"mf",0,0,"attempt to free null mstring");
 	}
 
-void mstring_decref(struct mstring *s)
+void mstring_decref(struct mstring *s, const char *who)
 	{
-	mstring_free(s);
+	mstring_free(s, who);
 	}
 
-struct mstring * mstring_incref(struct mstring *m)
+struct mstring * mstring_incref(struct mstring *m, const char *who)
 	{
-	if(m) m->refcount++;
+	if(m) 
+		{
+		struct refhist *h = malloc(sizeof *h);
+		h->who  = who;
+		h->prev = m->history;
+		m->history = h;
+		m->refcount++;
+		}
 	return(m);
 	}
-
 
 const char     *mstring_cstr(const struct mstring *m)
 	{
@@ -99,12 +125,12 @@ struct mstring  *mstring_rest(struct mstring *m, int n)
 	{
 	struct mstring *ret = NULL;
 	if (!m || !m->data)
-		ret = mstring_new("");
+		ret = mstring_new("","mstring_rest");
 	else
 		{
 		if (n < 0) n = 0;
 		if (n > m->len) n = m->len;  /* stay inside len, hence inside size */
-		ret = mstring_new(m->data + n);   /* copies [n, len) */
+		ret = mstring_new(m->data + n, "rest");   /* copies [n, len) */
 		}
 	return ret;
 	}
@@ -113,12 +139,12 @@ struct mstring  *mstring_split(struct mstring *m, int n)
 	{
 	struct mstring *ret = NULL;
 	if (!m || !m->data)
-		ret = mstring_new("");
+		ret = mstring_new("", "mstring_split");
 	else
 		{
 		if (n < 0) n = 0;
 		if (n > m->len) n = m->len;          /* stay inside len, hence inside size */
-		ret = mstring_new(m->data + n);   /* copies [n, len) */
+		ret = mstring_new(m->data + n, "mstring_split");   /* copies [n, len) */
 		m->data[n] = '\0';                   /* truncate original in place */
 		m->len = n;
 		/* size unchanged; spare capacity is fine */

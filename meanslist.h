@@ -62,7 +62,7 @@ struct listnode *list_next(const struct listnode *lst);
 struct listnode *list_tail(const struct list *lst);
 int list_get_refcount(const struct list *lst);
 int list_incref(struct list *lst);
-int list_decref(struct list *lst);
+int list_decref(struct list *lst, const char *who);
 int list_equal(const struct list *a, const struct list *b);
 
 struct value listnode_val(const struct listnode *n);

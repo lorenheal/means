@@ -21,7 +21,7 @@ void list_free(struct list *lst) /* def */
 		while (n)
 			{
 			struct listnode *next = n->next;
-			Value_Free(n->val);
+			Value_Free(n->val, "list_free");
 			free(n);
 			n = next;
 			}
@@ -123,7 +123,7 @@ struct value list_pop(struct list *list) /* def */
 		{
 		struct listnode *old = list->head;
 		ret = Value_Copy(old->val);
-		Value_Free(old->val);
+		Value_Free(old->val,"list_pop");
 		list->head = old->next;
 		if(NULL == list->head)
 			list->tail = NULL;
@@ -133,7 +133,7 @@ struct value list_pop(struct list *list) /* def */
 	return(ret);
 	}
 
-struct list *list_split(struct list *lst) /* def */
+static struct list *list_splint(struct list *lst) /* def */
 	{
 	struct list *rest = list_new();
 	if (!lst || !lst->head || !lst->head->next)
@@ -151,6 +151,45 @@ struct list *list_split(struct list *lst) /* def */
 	return rest;
 	}
 
+static struct list *
+list_split1(struct list *lst)
+	{
+	struct list *rest = list_new();
+	if (!lst || !lst->head || !lst->head->next)
+		return rest;
+	for (struct listnode *n = lst->head->next; n; n = n->next)
+		list_append(n->val, rest);
+	struct listnode *keep = lst->head;
+	lst->head->next = NULL;
+	lst->tail = keep;
+	lst->length = 1;
+	/* the original tail nodes are no longer reachable from lst;
+	   they will be freed when rest is freed */
+	return rest;
+	}
+
+struct list *
+list_split(struct list *lst) /* def */
+	{
+	struct list *rest = list_new();
+	if (!lst || list_isempty(lst))
+		return rest;
+	if (!lst->head->next)
+		{
+		Value_Free(lst->head->val, "list_split");
+		free(lst->head);
+		lst->head = lst->tail = NULL;
+		lst->length = 0;
+		return rest;
+		}
+	rest->head   = lst->head->next;
+	rest->tail   = lst->tail;
+	rest->length = lst->length - 1;
+	lst->head->next = NULL;
+	lst->tail       = lst->head;
+	lst->length     = 1;
+	return rest;
+	}
 
 int
 list_find(struct value v, const struct list *lst) /* def */
@@ -201,13 +240,13 @@ int list_incref(struct list *lst) /* def */
 	return(ret);
 	}
 
-int list_decref(struct list *lst)
+int list_decref(struct list *lst, const char *who)
 	{
 	int ret = 0;
 	if (lst)
 		{
 		diagnose(DIAG_DEBUG, DBG_LIST, "ld", 0, 0,
-		         "%p ref=%d", (void *)lst, lst->refcount);
+		         "%p from %s ref=%d", (void *)lst, who, lst->refcount);
 		if ((ret = --lst->refcount) == 0)
 			list_free(lst);
 		}

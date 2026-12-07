@@ -16,7 +16,7 @@ scope_new(const char *name, struct scope *outer) /* def */
 		diagnose(DIAG_ERROR, DBG_SYMTAB,"scn", 0, 0, "out of memory");
 		exit(1);
 		}
-	s->name = name ? strdup(name) : NULL;
+	s->name = (char *) name;
 	s->outer = outer;
 	s->activation = NULL;
 	return s;
@@ -95,7 +95,7 @@ void sym_free(struct sym *sym) /* def */
 	if(sym)
 		{
 		if(sym->name) free(sym->name);		
-		Value_Free(sym->val);
+		Value_Free(sym->val, "sym_free");
 		if(sym->next) sym_free(sym->next);		
 		free(sym);
 		}
@@ -202,7 +202,7 @@ sym_set_value(const char *name, struct value v, struct scope *scope) /* def */
 		}
 	else
 		{
-		Value_Free(s->val);
+		Value_Free(s->val, "sym_set_value");
 		s->val = Value_Copy(v);
 		s->vtype = Value_Type(v);
 		}

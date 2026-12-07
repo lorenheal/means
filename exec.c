@@ -14,6 +14,7 @@
 static struct value
 build_arguments_list(struct argnode *args, struct scope *scope) /* def */
 	{
+	struct value ret = Value_Empty();
 	struct list *lst;
 	struct argnode *a;
 	/**/
@@ -22,9 +23,11 @@ build_arguments_list(struct argnode *args, struct scope *scope) /* def */
 		{
 		struct value v = eval_expr(argnode_expr(a), scope);
 		list_append(v, lst);
-		Value_Free(v);          /* list_append copies */
+		Value_Free(v,"build_arguments_list");  /* list_append copies */
 		}
-	return Value_List(lst);
+	ret = Value_List(lst);
+	list_decref(lst, "build_arguments_list");
+	return(ret);
 	}
 
 /* Temporary array of evaluated arguments for overload matching.
@@ -38,16 +41,6 @@ values_new(int n)
     /* FIXME diagnose on failure */
     return v;
 }
-
-void values_free(int argc, struct value *argv)
-	{
-	if (argv && (argc > 0)) 
-		{
-		for(int i = 0; i < argc; i++)
-			Value_Free(argv[i]);
-		free(argv);
-		}
-	}
 
 /* Temporary array only for overload matching;  */
 /* FIXME this is completely creaky; see the reimplementation note in params.h  */
@@ -121,19 +114,17 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 	         (f && f->name) ? f->name : "(null)", argc, mi.code);
 	if (f && mi.code == MATCH_OK)
 		{
+		struct list *arglst = list_new();
 		struct scope *lex = func_lexical_scope(f);
 		struct scope *parent = scope_outer(lex);
 		struct scope *local = scope_new(func_name(f), lex);
-		/* push the call's activation scope */
-		if (parent)
-			scope_set_activation(local, parent);
-		else
-			scope_set_activation(local, lex);
-		if(DEBUG(DBG_EXEC)) dump_chain(local,0);
 		struct value arguments = Value_Empty();
+		/* push the call's activation scope */
+		scope_set_activation(local, parent?parent:lex);
+		if(DEBUG(DBG_EXEC)) dump_chain(local,0);
 		if (argc > 0)
 			{
-			arguments = Value_List(list_new());
+			arguments = Value_List(arglst); /* 2 refs for arglst */
 			for (int i = 0; i < argc; i++)
 				list_append(argv[i], Value_AsList(arguments));
 			}
@@ -144,19 +135,21 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 			result = func_builtin(f)(local);
 		else
 			result = exec_stmts(func_body(f), local);
+		struct value owned = Value_Copy(result);
 		/* pop the call's activation scope */
-		if(parent)
-			scope_set_activation(NULL, parent);
-		else
-			scope_set_activation(NULL, lex);
-		Value_Free(arguments);
+		scope_set_activation(NULL, parent?parent:lex);
+		Value_Free(result, "call_func:result");
+		result = owned;
+		Value_Free(arguments, "call_func:arguments");
+		/* list_decref(arglst, "call_func"); */
+		if(argv) 	
+			free(argv);
 		scope_free(local);
 		}
 	else
 		{
 		report_match_failure(name, &mi);
 		}
-	values_free(argc, argv);
 	return result;
 	}
 
@@ -298,30 +291,30 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 					break;
 					}
 				}
-
-			Value_Free(l);
-			Value_Free(r);
+			Value_Free(l, "EV_BINOP:l");
+			Value_Free(r, "EV_BINOP:r");
 			return result;
 			}
 		case EV_CALL:
 			return call_func(expr_name(e), expr_args(e), scope);
 		case EV_LIST:
 			{
+			struct value ret = Value_Empty();
 			struct list *lst = list_new();
 			struct argnode *a;
 			for (a = expr_args(e); a; a = argnode_next(a))
 				{
 				struct value v = eval_expr(argnode_expr(a), scope);
 				list_append(v, lst);
-				Value_Free(v);
+				Value_Free(v,"EV_LIST:v");
 				}
-			return Value_List(lst);
+			ret = Value_List(lst);
+			list_decref(lst, "EV_LIST");
+			return(ret);
 			}
 		default:
 			return z;
-
 		}
-
 	}
 
 struct value
@@ -339,7 +332,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				struct value v = eval_expr(stmt_expr(s), scope);
 				if (stmt_is_const(s)) Value_Set_Constant(&v);
 				sym_set_value(stmt_name(s), v, scope);
-				Value_Free(v);
+				Value_Free(v, "ST_ASSIGN");
 				break;
 				}
 			case ST_CALL:
@@ -347,7 +340,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				struct value r = call_func(stmt_name(s), stmt_args(s), scope);
 				diagnose(DIAG_DEBUG, DBG_EXEC,"esc", 0, 0,
 				         "received empty=%d\n", Value_IsEmpty(r));
-				Value_Free(r);
+				Value_Free(r, "ST_CALL");
 				break;
 				}
 			case ST_BLOCK:
@@ -359,7 +352,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 					done = 1;
 					break;
 					}
-				Value_Free(r);
+				Value_Free(r, "ST_BLOCK");
 				break;
 				}
 			case ST_RETURN:
@@ -380,7 +373,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 					struct value v = eval_expr(argnode_expr(stmt_args(s)), scope);
 					if (Value_Type(v) == T_LIST)
 						{
-						Value_Free(v);
+						Value_Free(v, "ST_RETURN");
 						result = build_arguments_list(stmt_args(s), scope);  /* already a list */
 						}
 					else
@@ -399,14 +392,14 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 					r = exec_stmts(stmt_body(s), scope);
 				else
 					r = exec_stmts(stmt_else(s), scope);
-				Value_Free(cond);
+				Value_Free(cond, "ST_IF:cond");
 				if (!Value_IsEmpty(r))
 					{
 					result = r;
 					done = 1;
 					}
 				else
-					Value_Free(r);
+					Value_Free(r, "ST_IF:r");
 				break;
 				}
 			case ST_WHILE:
@@ -416,7 +409,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				while (Value_IsTrue(cond))
 					{
 					struct value r = exec_stmts(stmt_body(s), scope);
-					Value_Free(cond);
+					Value_Free(cond, "ST_WHILE");
 					if (!Value_IsEmpty(r))
 						{
 						result = r; /* taking ownership */
@@ -425,11 +418,11 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 						}
 					else
 						{
-						Value_Free(r);
+						Value_Free(r, "ST_WHILE");
 						cond = eval_expr(stmt_expr(s), scope);
 						}
 					}
-				Value_Free(cond);
+				Value_Free(cond, "ST_WHILE:cond");
 				break;
 				}
 			default:

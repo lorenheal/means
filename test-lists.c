@@ -90,17 +90,18 @@ main(void)
 	list_append(w, s);
 	list_append(x, s);
 	check("pre-split: length 3", list_length(s) == 3);
-	n = list_split(s);
+	struct list *first_rest = list_split(s);
 	check("split: orig length 1", list_length(s) == 1);
-	n = list_split(s);
+	struct list *second_rest	= list_split(s);
 	check("split: orig length 0", list_length(s) == 0);
 	list_insert(v, s);
 	check("split: orig first is a", Value_Equal(list_first(s), v));
-	check("split: rest length 2", list_length(n) == 2);
-	check("split: rest first is b", Value_Equal(list_first(n), w));
-	check("split: rest last is c", Value_Equal(list_last(n), x));
-	check("split: both OK", !list_OK(s) && !list_OK(n));
-	list_free(n);
+	check("split: rest length 2", list_length(second_rest) == 2);
+	check("split: rest first is b", Value_Equal(list_first(second_rest), w));
+	check("split: rest last is c", Value_Equal(list_last(second_rest), x));
+	check("split: both OK", !list_OK(s) && !list_OK(second_rest));
+	list_free(first_rest);
+	list_free(second_rest);
 	list_free(s);
 
 	/* ---------- list_rest ---------- */

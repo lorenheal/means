@@ -67,7 +67,7 @@ struct param *param_from_decl(const char *name, struct expr *exemplar,    /* def
 	if(Value_Type(v) ==T_LIST) /* FIXME */
 		p->is_rest = 1;
 	p->required = !has_default;
-	Value_Free(v);
+	Value_Free(v, "param_from_decl");
 	return p;
 	}
 
@@ -288,8 +288,7 @@ report_match_failure(const char *name, const match_info *mi) /* def */
 void
 bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /* def */
 	{
-	struct list *orig = Value_IsList(arguments) ? Value_AsList(arguments) : NULL;
-	struct list *lst  = orig;
+	struct value cur = Value_Copy(arguments);
 	struct param *p;
 	int i = 0;
 	if (f)
@@ -298,47 +297,47 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /
 			{
 			struct value v;
 			enum vtype want = p->vtype;
-			if (!lst || list_isempty(lst))
+			if (!Value_AsList(cur) || list_isempty(Value_AsList(cur)))
 				{
 				v = Value_Copy(p->init);
 				}
 			else
 				{
-				v = list_first(lst);
-				struct list *next = list_rest(lst);
-				struct value tmp = Value_List(next);
-				if (lst != orig)          /* only free temporaries */
-					list_decref(lst);
-				lst = Value_AsList(tmp);
+				v = list_first(Value_AsList(cur));
+				struct list *next = list_rest(Value_AsList(cur));
+				struct value nextv = Value_List(next);
+				Value_Free(cur, "bind_fixed_params:cur1");
+				cur = nextv;
+				list_decref(next, "bind_fixed_params:next1");
 				}
 			if (p->is_rest)
 				{
 				struct list *rest_list = list_new();
 				list_append(v, rest_list);
-				while (lst && !list_isempty(lst))
+				while (Value_AsList(cur) && !list_isempty(Value_AsList(cur)))
 					{
-					list_append(list_first(lst), rest_list);
-					struct list *next = list_rest(lst);
-					struct value tmp = Value_List(next);
-					if (lst != orig)
-						list_decref(lst);
-					lst = Value_AsList(tmp);
+					list_append(list_first(Value_AsList(cur)), rest_list);
+					struct list *next = list_rest(Value_AsList(cur));
+					struct value nextv = Value_List(next);
+					Value_Free(cur, "bind_fixed_params:cur2");
+					cur = nextv;
+					list_decref(next, "bind_fixed_params:next2");
 					}
-				Value_Free(v);
+				Value_Free(v, "bind_fixed_params:v1");
 				v = Value_List(rest_list);
 				}
 			if (want != T_UNTYPED && want != T_ANY && want != Value_Type(v))
 				{
 				diagnose(DIAG_ERROR, DBG_PARAMS, "bfp", 0, 0,
 				         "type mismatch for %s", p->name ? p->name : "?");
-				Value_Free(v);
+				Value_Free(v, "bind_fixed_params:v2");
+				Value_Free(cur, "bind_fixed_params:cur3");
 				return;
 				}
 			sym_set_value(p->name, v, scope);
-			Value_Free(v);
+			Value_Free(v, "bind_fixed_params:v3");
 			}
-		if (lst && lst != orig)
-			list_decref(lst);
+		Value_Free(cur, "bind_fixed_params:cur4");
 		}
 	}
 

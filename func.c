@@ -88,9 +88,10 @@ func_next_overload(const struct func *f) /* def */
 	}
 
 struct func *
-func_define(char *name, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
+func_define(char *lexname, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
 	{
-	struct scope *local = scope_new(name, enclosing);
+	char *name = strdup(lexname);
+	struct scope *local = scope_new(name, enclosing); /* makes its own copy */
 	struct func *f = func_new();
 	struct param *p;
 	int n = 0;
@@ -115,7 +116,8 @@ func_define(char *name, struct param *params, struct stmt *body, struct scope *e
 		}
 	func_set_is_rest(f, saw_rest);
 	f->param_count = n;
-	diagnose(DIAG_DEBUG, DBG_GRAMMAR,"fd", 0, 0, "defined %s with %d params in enclosing:%p", name, n, (void *)enclosing);
+	diagnose(DIAG_DEBUG, DBG_GRAMMAR,"fd", 0, 0, 
+		"defined %s with %d params in enclosing:%p", name, n, (void *)enclosing);
 	sym_define_function(name, f, enclosing->outer?enclosing->outer:enclosing);
 	return f;
 	}

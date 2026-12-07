@@ -47,19 +47,23 @@ struct value Value_Uninit(struct value v) /* def */
 struct value Value_Copy(struct value v) /* def *//* returns owned copy */
 	{
 	if (v.vtype == T_WORD && v.mval)
-		v.mval->refcount++;
+		mstring_incref(v.mval, "Value_Copy");
 	else if (v.vtype == T_LIST && v.lval)
 		list_incref(v.lval);
 	return v;
 	}
 
-void Value_Free(struct value v) /* def */
+void Value_Free(struct value v, const char *who) /* def */
 	{
 	/* DEBUG: double-free risk if caller also frees */
 	if ((v.vtype == T_WORD) && v.mval)
-		mstring_free(v.mval);
+		{
+		mstring_free(v.mval, who);
+		}
 	else if ((v.vtype == T_LIST) && v.lval)
-		list_decref(v.lval);
+		{
+		list_decref(v.lval, who);
+		}
 	}
 
 int Value_Print(const struct value *v) /* def */
@@ -234,7 +238,7 @@ struct value Value_Word(const char *s)
 	if(s)
 		{
 		v.vtype = T_WORD;
-		v.mval = mstring_new(s);
+		v.mval = mstring_new(s, "Value_Word");
 		}
 	return v;
 	}
@@ -246,7 +250,7 @@ struct value Value_List(struct list *lst) /* def */
 		{
 		v.vtype = T_LIST;
 		v.lval  = lst;
-/*		list_incref(lst); */
+		list_incref(lst); 
 		}
 	return v;
 	}

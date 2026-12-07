@@ -47,7 +47,7 @@ struct value Value_Init(struct value v, int init);   /* uninitialized = 0, initi
 struct value Value_Uninit(struct value v);  /* makes v uninitialized  */
 struct value Value_Empty(void);
 struct value Value_Copy(struct value v);          /* returns an owned copy */
-void         Value_Free(struct value v);          /* free owned copy with this */
+void         Value_Free(struct value v, const char *who);          /* free owned copy with this */
 int         Value_Print(const struct value *v);   /* number of items printed */
 struct value Value_EmptyType(enum vtype t);
 /**/

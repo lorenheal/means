@@ -127,34 +127,36 @@ static struct list *get_arguments(struct scope *scope)
 	return(ret);
 	}
 
+
 static struct value
-builtin_print(struct scope *scope) /* dev */
+builtin_print(struct scope *scope) /* def */
 	{
 	struct list *args = get_arguments(scope);
+	struct value cur = Value_List(args);
 	struct value spc = Value_Word(" ");
 	struct value nl  = Value_Word("\n");
 	int nprinted = 0;
-	while (!list_isempty(args))
+	while (!list_isempty(Value_AsList(cur)))
 		{
-		struct value v = list_first(args);
+		struct value v = list_first(Value_AsList(cur));
 		int printed = Value_IsEmpty(v) ? 0 : Value_Print(&v);
-		Value_Free(v);
-		struct list *rest = list_rest(args);
-		struct value tmp = Value_List(rest);
-		if (args != get_arguments(scope))   /* not the original */
-			list_decref(args);
-		args = Value_AsList(tmp);
-
-        if (printed && !list_isempty(args))
-            {
-            Value_Print(&spc);
-            nprinted += printed;
-            }
-        } 
-    Value_Print(&nl);
-    Value_Free(spc);
-    Value_Free(nl);
-    return Value_Number(nprinted);
+		Value_Free(v, "builtins_print:v");
+		struct list *rest = list_rest(Value_AsList(cur));
+		struct value nextv = Value_List(rest);
+		Value_Free(cur, "builtins_print:cur");
+		cur = nextv;
+		if (printed && !list_isempty(Value_AsList(cur)))
+			{
+			Value_Print(&spc);
+			nprinted += printed;
+			}
+		list_decref(rest, "builtins_print");
+		}
+	Value_Print(&nl);
+	Value_Free(spc, "builtins_print:spc");
+	Value_Free(nl, "builtins_print:nl");
+	Value_Free(cur, "builtins_print:cur2");
+	return Value_Number(nprinted);
 	}
 
 static struct value
@@ -173,8 +175,8 @@ builtin_exit(struct scope *scope)
 		diagnose(DIAG_WARNING, DBG_BUILTIN,"be1", 0, 0, "%s", msg);
 		}
 
-	Value_Free(codev);
-	Value_Free(msgv);
+	Value_Free(codev, "builtins_exit:codev");
+	Value_Free(msgv, "builtins_exit:msgv");
 
 	/* DIAG_FATAL prints (if fmt is non-NULL) then exits with the given code.
 	   Passing NULL for fmt makes it silent. */
@@ -241,7 +243,7 @@ builtin_length(struct scope *scope) /* def */
 				diagnose(DIAG_ERROR, DBG_BUILTIN,"ble",0, 0, "unsupported vtype (%d)", Value_Type(item));
 				break;
 			}
-	Value_Free(item);
+	Value_Free(item, "builtins_length:item");
 	return ret;
 	}
 
@@ -282,8 +284,8 @@ builtin_find(struct scope *scope)
 				diagnose(DIAG_ERROR, DBG_BUILTIN, "bf2", 0, 0, "unsupported type");
 				break;
 			}
-	Value_Free(needle);
-	Value_Free(haystack);
+	Value_Free(needle,"builtins_find:needle");
+	Value_Free(haystack,"builtins_find:haystack");
 	return ret;
 	}
 	
@@ -418,7 +420,7 @@ static struct value builtin_insert(struct scope *scope)
 		{
 		struct list *lst = Value_AsList(cont);
         diagnose(DIAG_DEBUG, DBG_LIST, "bi", 0, 0, "cont type=%d lval=%p ref=%d",
-                 Value_Type(cont), (void *)lst, lst ? list_get_refcount(lst) : -1);
+                 Value_Type(cont), (void *)lst, lst ? lst->refcount : -1);
 		list_insert(small, Value_AsList(cont));
 		ret = Value_Copy(cont);
 		}

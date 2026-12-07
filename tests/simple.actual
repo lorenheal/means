@@ -1,0 +1,10 @@
+[exv1:x] line 2: undefined variable: bigword
+
+[rmf:p] print the bigword.: no match
+[exv1:x] line 4: undefined variable: bigword
+
+[rmf:p] length the bigword.: no match
+[rmf:p] print length the bigword.: no match
+[exv1:x] line 7: undefined variable: bb
+
+[rmf:p] print the bb.: no match

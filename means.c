@@ -121,13 +121,13 @@ int main(int argc, char *argv[])
 	struct stmt *top = cur_head;   /* or whatever holds the top-level list */
 	exec_stmts(cur_head, global_scope);
 
-	/* free_stmts(cur_head); -- when the free suite exists */
 
 	if (yyin != stdin)
 		fclose(yyin);
 	free_stmts(top);               /* then release it */
 	for (struct sym *sym = global_scope->syms; sym; sym = sym->next)
-    if (sym->func) func_free(sym->func);
+		if (sym->func) 
+			func_free(sym->func);
 	scope_free(global_scope);
 	yylex_destroy();
 	if(optstring) free(optstring);
