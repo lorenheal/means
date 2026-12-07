@@ -1,0 +1,1 @@
+With everything working, going to ignore memory leaks for now.

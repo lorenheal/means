@@ -171,6 +171,7 @@ void func_free(struct func *f)
 		{
 		struct func *next = f->next_overload;
 		free_stmts(f->body);          /* free the function body */
+		if(f->lexical_scope && f->lexical_scope != global_scope)
 		scope_free(f->lexical_scope); /* free the lexical scope (and any nested funcs) */
 		free(f->name);
 		param_free(f->params);

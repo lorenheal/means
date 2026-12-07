@@ -67,17 +67,19 @@ struct scope *scope_outer(struct scope *scope)
 	return (scope ? scope->outer : NULL);
 	}
 
-
-void
-scope_free(struct scope *s) /* def */
-	{
-	if(s)
-		{
-		free(s->name);
-		sym_free(s->syms);
-		free(s);
-		}
-	}
+void scope_free(struct scope *s)
+{
+    if (s) {
+     /*    fprintf(stderr, "scope_free %p name=%p", (void *)s, (void *)s->name); 
+     *   if (s->name)
+     *       fprintf(stderr, " '%s'", s->name);
+     *   fprintf(stderr, "\n");
+	 */
+        free(s->name);
+        sym_free(s->syms);
+        free(s);
+    }
+}
 
 static struct sym *sym_new(void) /* def */
 	{
