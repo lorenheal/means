@@ -96,7 +96,7 @@ func_define(char *name, struct param *params, struct stmt *body, struct scope *e
 	int n = 0;
 	int saw_rest = 0;
 	/**/
-	f->name          = name;
+	f->name          = strdup(name);
 	f->params        = params;
 	f->body          = body;
 	f->lexical_scope = local;
@@ -165,17 +165,17 @@ func_param_vtype(const struct func *f, int i) /* def */
 	return p ? p->vtype : T_UNTYPED;
 	}
 
-void
-func_free(struct func *f) /* def */
+void func_free(struct func *f)
 	{
-	if(f)
+	if (f)
 		{
-		struct func *next = f->next_overload; /* the overloads are owned by the function */
+		struct func *next = f->next_overload;
+		free_stmts(f->body);          /* free the function body */
+		scope_free(f->lexical_scope); /* free the lexical scope (and any nested funcs) */
 		free(f->name);
 		param_free(f->params);
-		/* body owned by the statement list */
 		free(f);
-		func_free(next); 
+		func_free(next);
 		}
 	}
 

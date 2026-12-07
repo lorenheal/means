@@ -70,8 +70,8 @@ void mstring_free(struct mstring *m, const char *who)
 	{
 	if(m)
 		{
-		diagnose(DIAG_DEBUG,DBG_MSTRING,"mf",0,0,"free %p by %s on refcount %d", 
-			(void *) m, who, m->refcount);
+		diagnose(DIAG_DEBUG,DBG_MSTRING,"mf",0,0,"free %p by %s on refcount %d",
+		         (void *) m, who, m->refcount);
 		if ((--m->refcount) <= 0)
 			{
 			if(m->refcount < 0)
@@ -79,6 +79,14 @@ void mstring_free(struct mstring *m, const char *who)
 				diagnose(DIAG_WARNING,DBG_MSTRING,"mf",0,0,"free on refcount %d", m->refcount);
 				for (struct refhist *h = m->history; h; h = h->prev)
 					diagnose(DIAG_DEBUG,DBG_MSTRING,"mf", 0,0,"  held by %s\n", h->who);
+				}
+			/* free the history chain */
+			struct refhist *h = m->history;
+			while (h)
+				{
+				struct refhist *next = h->prev;
+				free(h);
+				h = next;
 				}
 			if(m->data)
 				free(m->data);

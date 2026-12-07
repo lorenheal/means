@@ -37,6 +37,8 @@ struct stmt *cur_head;
 %token <fval>  DECIMAL
 %token <sval>  IDENT WORD
 
+%destructor { free($$); } <sval>
+
 %token THE THEN ARE IS CONJ LIKE IF WHILE ELSE TO MEANS DO DONE RETURN
 %token AND PLUS MINUS TIMES OVER
 %token LOGICAL_AND LOGICAL_OR EXCLUSIVE_OR
@@ -58,6 +60,7 @@ struct stmt *cur_head;
 %left EQUAL_TO UNEQUAL_TO GREATER_THAN LESS_THAN AT_LEAST AT_MOST
 %left PLUS MINUS
 %left TIMES OVER
+
 
 %%
 

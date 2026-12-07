@@ -16,7 +16,7 @@ scope_new(const char *name, struct scope *outer) /* def */
 		diagnose(DIAG_ERROR, DBG_SYMTAB,"scn", 0, 0, "out of memory");
 		exit(1);
 		}
-	s->name = (char *) name;
+	s->name = name ? strdup((char *) name): NULL;
 	s->outer = outer;
 	s->activation = NULL;
 	return s;

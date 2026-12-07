@@ -156,9 +156,8 @@ ev_decimal(float fval) /* def */
 struct expr *
 ev_word(char *lexs) /* def */
 	{
-	char *s = strdup(lexs);
 	struct expr *e = expr_new(EV_WORD);
-	e->val = Value_Word(s);
+	e->val = Value_Word(lexs);
 	return e;
 	}
 
@@ -176,6 +175,7 @@ struct expr *ev_list(struct argnode *nodes) /* def */
 	e->args = nodes;                      /* reuse the existing argnode chain */
 	return e;
 	}
+
 struct expr *
 ev_var(char *name) /* def */
 	{
