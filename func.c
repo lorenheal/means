@@ -88,9 +88,8 @@ func_next_overload(const struct func *f) /* def */
 	}
 
 struct func *
-func_define(char *lexname, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
+func_define(char *name, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
 	{
-	char *name = strdup(lexname);
 	struct scope *local = scope_new(name, enclosing); /* makes its own copy */
 	struct func *f = func_new();
 	struct param *p;
