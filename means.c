@@ -2,6 +2,7 @@
 #include "symtab.h"
 #include "ast.h"
 #include "exec.h"
+#include "emitc.h"
 #include "params.h"
 #include "builtins.h"
 #include "means.tab.h"
@@ -48,6 +49,8 @@ static const Option OptTable[] =
 
 int main(int argc, char *argv[])
 	{
+	int emitting = 0;
+	char *lang = "c";
 	char *optstring = buildOptString(OptTable);
 	char *outfile = NULL;
 	int opt;
@@ -82,6 +85,8 @@ int main(int argc, char *argv[])
 			case 'h':
 				nhelp(argv[0], OptTable);
 				return 0;
+			case 'e': emitting = 1; lang = optarg; /* just C for now */
+				break;
 			default:
 				nhelp(argv[0], OptTable);
 				return 1;
@@ -119,8 +124,11 @@ int main(int argc, char *argv[])
 	if (rc || error_count)
 		return 1;
 	struct stmt *top = cur_head;   /* or whatever holds the top-level list */
-	exec_stmts(cur_head, global_scope);
-
+	
+	if(emitting && lang && (*lang == 'c'))
+		emitc(stdout, cur_head, global_scope);
+	else
+		exec_stmts(cur_head, global_scope);
 
 	if (yyin != stdin)
 		fclose(yyin);

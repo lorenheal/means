@@ -133,40 +133,6 @@ struct value list_pop(struct list *list) /* def */
 	return(ret);
 	}
 
-static struct list *list_splint(struct list *lst) /* def */
-	{
-	struct list *rest = list_new();
-	if (!lst || !lst->head || !lst->head->next)
-		return rest;                 /* DEBUG: nothing to split */
-
-	/* WARN: mutates original; callers must own lst */
-
-	rest->head   = lst->head->next;
-	rest->tail   = lst->tail;
-	rest->length = lst->length - 1;
-
-	lst->head->next = NULL;
-	lst->tail       = lst->head;
-	lst->length     = 1;
-	return rest;
-	}
-
-static struct list *
-list_split1(struct list *lst)
-	{
-	struct list *rest = list_new();
-	if (!lst || !lst->head || !lst->head->next)
-		return rest;
-	for (struct listnode *n = lst->head->next; n; n = n->next)
-		list_append(n->val, rest);
-	struct listnode *keep = lst->head;
-	lst->head->next = NULL;
-	lst->tail = keep;
-	lst->length = 1;
-	/* the original tail nodes are no longer reachable from lst;
-	   they will be freed when rest is freed */
-	return rest;
-	}
 
 struct list *
 list_split(struct list *lst) /* def */

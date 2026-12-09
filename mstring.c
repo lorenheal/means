@@ -171,7 +171,8 @@ void mstring_append( const char *extra, struct mstring *m)
 		int newsize = m->size > 0 ? m->size : 1;
 		while (newsize < need) newsize *= 2;
 		char *p = realloc(m->data, newsize);
-		if (!p) return;                        /* FATAL - alloc failed; diagnose but leave m unchanged */
+		if (!p)
+			diagnose(DIAG_FATAL, DBG_MSTRING, "msa", 0, 0, "cannot grow word");
 		m->data = p;
 		m->size = newsize;
 		}
