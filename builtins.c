@@ -23,12 +23,12 @@ struct builtin_desc
 	};
 
 /* forward declarations — new signature */
-static struct value builtin_print(struct scope *);
+struct value builtin_print(struct scope *);
 static struct value builtin_space(struct scope *scope);
 static struct value builtin_newline(struct scope *scope);
-static struct value builtin_length(struct scope *);
+struct value builtin_length(struct scope *);
 static struct value builtin_find(struct scope *);
-static struct value builtin_exit(struct scope *);
+struct value builtin_exit(struct scope *);
 static struct value builtin_read(struct scope *);
 static struct value builtin_first(struct scope *);
 static struct value builtin_rest(struct scope *);
@@ -80,6 +80,19 @@ static const struct builtin_desc builtins[] =
 		{ NULL, NULL, 0, 0, NULL }
 	};
 
+
+int is_builtin(const char *builtin_name)
+	{
+	int i, ret = 0;
+	for(i = 0; builtins[i].name != NULL; i++)
+		if(!strcmp(builtin_name, builtins[i].name))
+			{
+			ret = 1;
+			break;
+			}
+	return ret;
+	}
+
 void register_builtins(struct scope *global) /* def */
 	{
 	const struct builtin_desc *b;
@@ -128,7 +141,7 @@ static struct list *get_arguments(struct scope *scope)
 	}
 
 
-static struct value
+struct value
 builtin_print(struct scope *scope) /* def */
 	{
 	struct list *args = get_arguments(scope);
@@ -159,7 +172,7 @@ builtin_print(struct scope *scope) /* def */
 	return Value_Number(nprinted);
 	}
 
-static struct value
+struct value
 builtin_exit(struct scope *scope)
 	{
 	int code = 0;
@@ -220,7 +233,7 @@ static struct value builtin_newline(struct scope *scope)
 	return v;
 	}
 
-static struct value
+struct value
 builtin_length(struct scope *scope) /* def */
 	{
 	struct value item = sym_value(sym_find_in_scope("_length_1", scope));

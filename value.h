@@ -37,6 +37,8 @@ struct value
 
 char * value_fmt(char *buf, size_t n, struct value v);
 
+/* emitter dependencies */
+void print_value(struct value v);
 
 /**/
 int  Value_IsInit(struct value v);          /* 1 if the value may be used */

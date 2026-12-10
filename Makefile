@@ -7,8 +7,7 @@ LDFLAGS =
 GEN     = means.tab.c means.tab.h means.lex.c
 
 # hand-written sources
-#SRCS    = ast.c exec.c builtins.c help.c symtab.c meanslist.c params.c mstring.c thing.c value.c
-SRCS    =  ast.c builtins.c emitc.c exec.c func.c help.c means.c meanslist.c \
+SRCS    =  ast.c builtins.c emitc.c e_builtins.c exec.c func.c help.c means.c meanslist.c \
 			mstring.c params.c symlist.c symtab.c value.c
 OBJS    = means.tab.o means.lex.o $(SRCS:.c=.o)
 
@@ -68,6 +67,8 @@ means.lex.c: means.l means.tab.h
 -include $(OBJS:.o=.d)
 
 clean:
+	rm -rf output
+	mkdir -p output
 	rm -f $(TARGET) $(OBJS) $(OBJS:.o=.d) $(GEN) means.output \
 		  $(TESTS) $(addsuffix .o,$(TESTS)) $(addsuffix .d,$(TESTS))
 

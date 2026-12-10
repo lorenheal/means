@@ -17,6 +17,13 @@ const char *Value_TypeName(enum vtype t)
     }
 }
 
+void e_print_value(struct value v) /* def */
+{
+    Value_Print(&v);
+    putchar('\n');
+}
+
+
 struct value Value_Empty(void) /* def */
 	{
 	struct value ret = { .vtype = T_EMPTY, .initialized = 1 };
