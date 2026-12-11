@@ -1,4 +1,4 @@
 print "starting...".
 #starting...
-exit
+exit.
 print "should not get here".

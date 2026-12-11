@@ -17,6 +17,7 @@ enum severity
     M(OK,      'k', "OK") \
     M(AST,      'a', "AST") \
     M(BUILTIN, 'b', "builtins") \
+    M(CALL,     'c', "call") \
     M(EMIT,     'e', "emit") \
     M(EXEC,     'x', "exec") \
     M(FUNC,     'f', "function") \
@@ -51,6 +52,7 @@ enum {
 #define DBG_OK       (0)
 #define DBG_AST      (1u << DBG_AST_BIT)
 #define DBG_BUILTIN  (1u << DBG_BUILTIN_BIT)
+#define DBG_CALL     (1u << DBG_CALL_BIT)
 #define DBG_EMIT     (1u << DBG_EMIT_BIT)
 #define DBG_EXEC     (1u << DBG_EXEC_BIT)
 #define DBG_FUNC     (1u << DBG_FUNC_BIT)

@@ -19,7 +19,8 @@ struct builtin_desc
 	struct value (*fn)(struct scope *);  /* implementation; pulls args from scope */
 	int param_count;                     /* exact arity when is_rest == 0; ignored when is_rest == 1 */
 	int is_rest;                         /* 1 = accept any number of args (pure rest) */
-	const enum vtype *types;     /*  NULL */
+    int is_vararg;                       /* 1 → emit leading argc */
+	const enum vtype *types;             /*  NULL */
 	};
 
 /* forward declarations — new signature */
@@ -54,30 +55,30 @@ static const enum vtype ty_2_number_word[] = { T_NUMBER, T_WORD };
 
 static const struct builtin_desc builtins[] =
 	{
-		{ "print",   builtin_print,   0, 1, NULL },
-		{ "space",   builtin_space,   0, 1, NULL },
-		{ "newline", builtin_newline, 0, 1, NULL },
-		{ "length",  builtin_length,  1, 0, ty_1_any },
-		{ "find",    builtin_find,    2, 0, ty_2_any_list },
-		{ "find",    builtin_find,    2, 0, ty_2_word_word },
-		{ "exit",    builtin_exit,    0, 1, NULL },               /* exit. */
-		{ "exit",    builtin_exit,    1, 0, ty_1_number },        /* exit 1. */
-		{ "exit",    builtin_exit,    2, 0, ty_2_number_word },   /* exit 1 and "msg". */
-		{ "read", builtin_read, 0, 1, NULL },
-		{ "first",  builtin_first,  1, 0, ty_1_any },
-		{ "rest",   builtin_rest,   1, 0, ty_1_any },
-		{ "split",  builtin_split,  1, 0, ty_1_any  },
-		{ "last",   builtin_last,   1, 0, ty_1_any  },
-		{ "append", builtin_append, 2, 0, ty_2_any_list },
-		{ "append", builtin_append, 2, 0, ty_2_word_word },
-		{ "insert", builtin_insert, 2, 0, ty_2_any_list },
-		{ "insert", builtin_insert, 2, 0, ty_2_word_word },
-		{ "push",   builtin_push,   2, 0, ty_2_any_list },
-		{ "pop",    builtin_pop,    1, 0, ty_1_list },
+		{ "print",   builtin_print,   0, 1, 0, NULL },
+		{ "space",   builtin_space,   0, 1, 0, NULL },
+		{ "newline", builtin_newline, 0, 1, 0, NULL },
+		{ "length",  builtin_length,  1, 0, 0, ty_1_any },
+		{ "find",    builtin_find,    2, 0, 0, ty_2_any_list },
+		{ "find",    builtin_find,    2, 0, 0, ty_2_word_word },
+		{ "exit",    builtin_exit,    0, 1, 1, NULL },               /* exit. */
+		{ "exit",    builtin_exit,    1, 0, 1, ty_1_number },        /* exit 1. */
+		{ "exit",    builtin_exit,    2, 0, 1, ty_2_number_word },   /* exit 1 and "msg". */
+		{ "read", builtin_read, 0, 1, 1, NULL },
+		{ "first",  builtin_first,  1, 0, 0, ty_1_any },
+		{ "rest",   builtin_rest,   1, 0, 0, ty_1_any },
+		{ "split",  builtin_split,  1, 0, 0, ty_1_any  },
+		{ "last",   builtin_last,   1, 0, 0, ty_1_any  },
+		{ "append", builtin_append, 2, 0, 0, ty_2_any_list },
+		{ "append", builtin_append, 2, 0, 0, ty_2_word_word },
+		{ "insert", builtin_insert, 2, 0, 0, ty_2_any_list },
+		{ "insert", builtin_insert, 2, 0, 0, ty_2_word_word },
+		{ "push",   builtin_push,   2, 0, 0, ty_2_any_list },
+		{ "pop",    builtin_pop,    1, 0, 0, ty_1_list },
 	/*   { "join",   builtin_join,   2, 0, ty_2_any_list }, */
 	/*   { "join",   builtin_join,   2, 0, ty_2_word_word}, */
 	/*   { "roll",   builtin_roll,   0, 1, NULL },          */
-		{ NULL, NULL, 0, 0, NULL }
+		{ NULL, NULL, 0, 0, 0, NULL }
 	};
 
 

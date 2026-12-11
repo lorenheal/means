@@ -34,6 +34,8 @@ emitc(FILE *outf, struct stmt *stmts, struct scope *scope) /* def */
     d_fprintf(0,outf,"#include <stdio.h>\n");
     d_fprintf(0,outf,"#include \"value.h\"\n");     
     d_fprintf(0,outf,"#include \"e_builtins.h\"\n");   
+/*    d_fprintf(0,outf,"#include \"mstring.h\"\n");    */
+/*   d_fprintf(0,outf,"#include \"meanslist.h\"\n");    */
     d_fprintf(0,outf,"\n");
     d_fprintf(0,outf,"int debug_mask = 0;\n");
     d_fprintf(0,outf,"\n");
@@ -109,26 +111,18 @@ static struct mstring *emit_mstring_stmt_assign(struct stmt *s)
 
 static struct mstring *emit_mstring_stmt_call(struct stmt *s)
 	{
-	struct mstring *ret = NULL;
-	char ename[256];
-	int first = 1;
-	/**/
+	struct mstring *ret = mstring_new(s->name,"emsc");
 	if (is_builtin(s->name))
-		snprintf(ename, sizeof ename, "e_%s", s->name);
-	else
-		snprintf(ename, sizeof ename, "%s", s->name);
-	if (!strcmp(s->name, "exit"))
+		mstring_insert("e_", ret);
+	mstring_append("(", ret);
+	int first = 1;
+	if (!strcmp(s->name, "exit")||(!strcmp(s->name, "print")))
 		{
-		char buf[32];
+		char buf[16];
 		int argc = arglist_length(stmt_args(s));
-		snprintf(buf, sizeof buf, "e_exit(%d", argc);
-		ret = mstring_new(buf, "emsc");
-		first = 0;
-		}
-	else
-		{
-		ret = mstring_new(ename, "emsc");
-		mstring_append("(", ret);
+		snprintf(buf, sizeof buf, "%d", argc);
+		mstring_append(buf, ret);
+		mstring_append(", ", ret);
 		}
 	struct argnode *a;
 	for (a = stmt_args(s); a; a = argnode_next(a))
@@ -176,14 +170,34 @@ static struct mstring *emit_expr(struct expr *e)
     case EV_VAR:
         ret = mstring_new(e->name, "ee-var");
         break;
+	case EV_LIST: 
+		{
+		int argc = 0;
+		char buf[32];
+		argc = arglist_length(e->args);	
+		snprintf(buf, sizeof buf, "e_list(%d", argc);
+		ret = mstring_new(buf, "ee-list");
+		for (struct argnode *a = e->args; a; a = argnode_next(a)) 
+			{
+			mstring_append(", ", ret);
+			struct mstring *elt = emit_expr(a->expr);
+			if (elt) 
+				{
+				mstring_append(mstring_cstr(elt), ret);
+				mstring_free(elt, "ee-list");
+				} 
+			else 
+				{
+				mstring_append("Value_Number(0)", ret);
+				}
+			}
+		mstring_append(")", ret);
+		}
+        break;
     case EV_CALL:
         {
-		char ename[256]; /* the next few lines need an mstring_prepend */
-		if(is_builtin(e->name))
-			snprintf(ename, sizeof ename, "e_%s", e->name);
-		else
-			snprintf(ename, sizeof ename, "%s", e->name);
-        ret = mstring_new(ename, "ee-call");
+        ret = mstring_new(e->name, "ee-call");
+		mstring_insert("e_", ret);
         mstring_append("(", ret);
         struct argnode *a;
         int first = 1;

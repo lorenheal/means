@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
-struct value e_print(struct value v);
+struct value e_print(int argc, ...);
 struct value e_length(struct value v);
 struct value e_find(struct value needle, struct value haystack);
 struct value e_exit(int argc, ...);
@@ -20,5 +20,9 @@ struct value e_insert(struct value item, struct value list);
 struct value e_push(struct value item, struct value list);
 struct value e_pop(struct value list);
 struct value e_split(struct value v);
+
+
+/* things that should have been builtins */
+struct value e_list(int argc, ...);
 
 #endif

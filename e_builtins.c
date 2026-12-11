@@ -11,10 +11,17 @@
 #include <stdarg.h>
 
 
-struct value e_print(struct value v)
+struct value e_print(int argc, ...)
 {
-    Value_Print(&v);
-    printf("\n");
+    va_list ap;
+    va_start(ap, argc);
+    for (int i = 0; i < argc; i++) {
+        if (i) fputc(' ', stdout);
+        struct value v = va_arg(ap, struct value);
+        Value_Print(&v);
+    }
+    va_end(ap);
+    fputc('\n', stdout);
     return Value_Empty();
 }
 
@@ -52,6 +59,53 @@ struct value e_exit(int argc, ...)
     return Value_Number(0);   /* unreachable */
 }
 
+
+struct value e_first(struct value v)
+	{
+	struct value ret = Value_Empty();
+	if (Value_IsList(v))
+		ret = list_first(Value_AsList(v));
+	else if (Value_IsWord(v))
+		{
+		struct mstring *m = Value_AsWord(v);
+		if (m && mstring_len(m) > 0)
+			{
+			char buf[2] = { *mstring_cstr(m), 0 };
+			ret = Value_Word(buf);
+			}
+		}
+	return(ret);
+	}
+
+struct value e_last(struct value v)
+{
+	struct value ret = Value_Empty();
+    if (Value_IsList(v))
+        ret = list_last(Value_AsList(v));
+    else if (Value_IsWord(v)) 
+		{
+        struct mstring *m = Value_AsWord(v);
+		int len = mstring_len(m);
+		if (m && len > 0)
+            {
+            char buf[2] = { mstring_cstr(m)[len -1], 0 };
+            ret = Value_Word(buf);
+            }
+		}
+    return ret;
+}
+
+/* 
+struct value e_rest(struct value v)
+{
+    if (Value_IsList(v))
+        return Value_List(list_rest(Value_AsList(v)));
+    if (Value_IsWord(v))
+        return Value_Word(mstring_cstr(mstring_rest(Value_AsWord(v))));
+    return Value_Empty();
+}
+*/
+
 /*
 struct value e_find(struct value needle, struct value haystack)
 {
@@ -67,37 +121,6 @@ struct value e_find(struct value needle, struct value haystack)
 /* stub: replace with real input when ready * /
 struct value e_read(void)
 {
-    return Value_Empty();
-}
-
-struct value e_first(struct value v)
-{
-    if (Value_IsList(v))
-        return list_first(Value_AsList(v));
-    if (Value_IsWord(v)) {
-        struct mstring *m = Value_AsWord(v);
-        return Value_Word(mstring_cstr(mstring_first(m)));
-    }
-    return Value_Empty();
-}
-
-struct value e_rest(struct value v)
-{
-    if (Value_IsList(v))
-        return Value_List(list_rest(Value_AsList(v)));
-    if (Value_IsWord(v))
-        return Value_Word(mstring_cstr(mstring_rest(Value_AsWord(v))));
-    return Value_Empty();
-}
-
-struct value e_last(struct value v)
-{
-    if (Value_IsList(v))
-        return list_last(Value_AsList(v));
-    if (Value_IsWord(v)) {
-        struct mstring *m = Value_AsWord(v);
-        return Value_Word(mstring_cstr(mstring_last(m)));
-    }
     return Value_Empty();
 }
 
@@ -144,3 +167,17 @@ struct value e_split(struct value v)
     return Value_Empty();
 }
 */
+
+struct value e_list(int argc, ...)
+{
+    va_list ap;
+    struct list *lst = list_new();
+    va_start(ap, argc);
+    for (int i = 0; i < argc; i++) {
+        struct value v = va_arg(ap, struct value);
+        list_append(v, lst);
+    }
+    va_end(ap);
+    return Value_List(lst);
+}
+

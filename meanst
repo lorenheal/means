@@ -13,5 +13,3 @@ for tst in tests/*.m; do
 	fi
 	rm -f $expected
 done
-
-

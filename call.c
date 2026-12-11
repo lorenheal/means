@@ -1,0 +1,172 @@
+#include "symtab.h"
+#include "ast.h"
+#include "call.h"
+#include "help.h"
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+/*
+struct callable {
+    char        *name;
+    int          param_count;
+    int          is_rest;
+    int          is_vararg;
+    struct value (*builtin)(struct value *args, int argc, struct scope *);
+    struct func  *user;
+    struct callable *next;          / * overload chain if needed * /
+};
+*/
+struct callable *callable_new(const char *name)
+	{
+	struct callable *ret = NULL;
+	ret = calloc(1, sizeof(*ret));
+	if(!ret)
+		{
+		diagnose(DIAG_FATAL,DBG_CALL,"cn",0,0,"calloc failure");
+		/* doesn't return */
+		}
+	else
+		{
+		ret->name = strdup(name);
+		ret->param_count = 0;
+		ret->is_rest     = 0;
+		ret->is_vararg   = 0;
+		ret->builtin     = NULL; /* NULL if not builtin */
+		ret->user        = NULL; /* NULL if user function? */
+		ret->next        = NULL; /* for overloads */
+		}
+	return ret;
+	}
+
+void             callable_free(struct callable *c)
+	{
+	if(c)
+		{
+		if (c->name) free(c->name);
+		free(c);
+		}
+	return;
+	}
+
+
+/* field wrappers – use these instead of touching the struct */
+const char *callable_name(const struct callable *c)
+	{
+	return(c?c->name:NULL);
+	}
+
+int callable_param_count(const struct callable *c)
+	{
+	return(c?c->param_count:0);
+	}
+
+int callable_is_rest(const struct callable *c)
+	{
+	return(c?c->is_rest:0);
+	}
+
+int callable_is_vararg(const struct callable *c)
+	{
+	return(c?c->is_vararg:0);
+	}
+
+void callable_set_builtin(struct callable *c,
+                          struct value (*fn)(struct value *, int, struct scope *))
+	{
+	if(c && fn)
+		{
+		c->builtin = fn;
+		c->user = NULL;
+		}
+	else if (!c)
+		{
+		diagnose(DIAG_ERROR, DBG_CALL, "csb", 0, 0, "null callable");
+		}
+	else if (!fn)
+		{
+		diagnose(DIAG_WARNING, DBG_CALL, "csb", 0, 0,
+		         "setting null builtin on %s", c->name);
+		}
+	}
+
+
+void callable_set_user(struct callable *c, struct func *f)
+	{
+	if (c && f)
+		{
+		c->builtin = NULL;
+		c->user = f;
+		}
+	else if (!c)
+		{
+		diagnose(DIAG_ERROR, DBG_CALL, "csu", 0, 0, "null callable");
+		return;
+		}
+	else if (!f)
+		{
+		diagnose(DIAG_WARNING, DBG_CALL, "csu", 0, 0,
+		         "setting null user func on %s", c->name);
+		}
+	}
+
+struct callable *find_callable(const char *name, struct scope *s)
+	{
+	struct callable *ret  = NULL;
+	struct callable *head = NULL;
+	struct callable *tail = NULL;
+	if (!name)
+		{
+		diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0, "null name");
+		}
+	else
+		{
+		for (struct scope *sc = s; sc; sc = sc->outer)
+			{
+			for (struct sym *sym = sc->syms; sym; sym = sym->next)
+				{
+				if (sym->vtype == T_FUNC && sym->func &&
+						(strcmp(sym->name, name) == 0))
+					{
+					struct callable *c = callable_new(name);
+					callable_set_user(c, sym->func);   /* head of the chain */
+					c->param_count = sym->func->param_count;
+					c->is_rest     = sym->func->is_rest;
+					if(!head)
+						head = c;
+					else
+						tail->next = c;
+					tail = c;
+					}
+				}
+			}
+		ret = head;
+		if(!ret)
+			diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0, "undefined function: %s", name);
+		}
+	return ret;
+	}
+
+struct value call_callable(struct callable *c,
+                           struct value *args, int argc,
+                           struct scope *s)
+	{
+	struct value ret = Value_Empty();
+	if (!c)
+		{
+		diagnose(DIAG_ERROR, DBG_CALL, "cc", 0, 0, "null callable");
+		}
+	else if (c->builtin)
+		ret =  c->builtin(args, argc, s);
+	else if (c->user)
+		{
+		/* temporary bridge – replace with a real call once exec_func
+		   is moved behind this layer */
+		diagnose(DIAG_WARNING, DBG_CALL, "cc", 0, 0,
+		         "user function %s not yet dispatched", c->name);
+		}
+	else
+		diagnose(DIAG_ERROR, DBG_CALL, "cc", 0, 0,
+	         "callable %s has neither builtin nor user body", c->name);
+	return ret;
+	}
+

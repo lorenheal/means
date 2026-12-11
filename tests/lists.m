@@ -9,8 +9,8 @@ print "first:" and first the nums.
 print "last:" and last the nums.
 #last: 3
  # rest
-print "rest:" and rest the nums.
-#rest: 2 3
+ # print "rest:" and rest the nums.
+ #rest: 2 3
  # length
 print "length:" and length the nums.
 #length: 3

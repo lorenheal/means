@@ -1,0 +1,41 @@
+#!/bin/bash
+MEANSDIR=~/src/means
+TESTDIR=${MEANSDIR}/tests
+OUTDIR=${MEANSDIR}/output
+rm -rf "$OUTDIR"
+mkdir -p "$OUTDIR"
+flags="-e c"
+for tst in ${TESTDIR}/*.m; do
+	expected="${tst%.m}.expected"
+	grep "^#" $tst | sed 's/^#//' > $expected 
+	if [ -f ${expected} ] ; then
+		if [ -f ${tst} ]; then
+			name=$(basename "${tst%.m}")          # just "simple", not "tests/simple"
+			cfile=${OUTDIR}/${name}.c
+			bin=${OUTDIR}/${name}.bin
+			actual= $( if ! ${MEANSDIR}/means $flags -f "$tst" 2>&1  > "$cfile" ; then
+				echo $tst means compile failed.
+			fi
+			if ! cc -I"$MEANSDIR" -o "$bin" \
+				"$MEANSDIR"/value.o \
+				"$MEANSDIR"/mstring.o \
+				"$MEANSDIR"/e_builtins.o \
+				"$MEANSDIR"/meanslist.o \
+				"$MEANSDIR"/help.o \
+				"$cfile"; then
+				echo "C compile errors"
+				cat "$cfile"
+			fi
+			"$bin" 2>&1) 
+		fi
+		if [ "$actual" == "$(cat "$expected")" ]; then
+			echo "PASS: $tst"
+		else
+			echo "FAIL: $tst"
+			diff <(echo "$actual") "$expected"
+		fi
+	fi
+	rm -f $bin $expected
+done
+
+
