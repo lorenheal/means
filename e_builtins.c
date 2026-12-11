@@ -11,7 +11,7 @@
 #include <stdarg.h>
 
 
-struct value e_print(int argc, ...)
+struct value m_print(int argc, ...)
 {
     va_list ap;
     va_start(ap, argc);
@@ -25,7 +25,7 @@ struct value e_print(int argc, ...)
     return Value_Empty();
 }
 
-struct value e_length(struct value v)
+struct value m_length(struct value v)
 {
     if (Value_IsList(v))
         return Value_Number(list_length(Value_AsList(v)));
@@ -34,7 +34,7 @@ struct value e_length(struct value v)
     return Value_Number(0);
 }
 
-struct value e_exit(int argc, ...)
+struct value m_exit(int argc, ...)
 {
     va_list ap;
     struct value code = Value_Number(0);
@@ -60,7 +60,7 @@ struct value e_exit(int argc, ...)
 }
 
 
-struct value e_first(struct value v)
+struct value m_first(struct value v)
 	{
 	struct value ret = Value_Empty();
 	if (Value_IsList(v))
@@ -77,7 +77,7 @@ struct value e_first(struct value v)
 	return(ret);
 	}
 
-struct value e_last(struct value v)
+struct value m_last(struct value v)
 {
 	struct value ret = Value_Empty();
     if (Value_IsList(v))
@@ -96,7 +96,7 @@ struct value e_last(struct value v)
 }
 
 /* 
-struct value e_rest(struct value v)
+struct value m_rest(struct value v)
 {
     if (Value_IsList(v))
         return Value_List(list_rest(Value_AsList(v)));
@@ -107,7 +107,7 @@ struct value e_rest(struct value v)
 */
 
 /*
-struct value e_find(struct value needle, struct value haystack)
+struct value m_find(struct value needle, struct value haystack)
 {
     if (Value_IsList(haystack))
         return Value_Number(list_find(Value_AsList(haystack), needle));
@@ -119,12 +119,12 @@ struct value e_find(struct value needle, struct value haystack)
 */
 
 /* stub: replace with real input when ready * /
-struct value e_read(void)
+struct value m_read(void)
 {
     return Value_Empty();
 }
 
-struct value e_append(struct value item, struct value list)
+struct value m_append(struct value item, struct value list)
 {
     if (Value_IsList(list)) {
         list_append(Value_AsList(list), item);
@@ -137,7 +137,7 @@ struct value e_append(struct value item, struct value list)
     return Value_Empty();
 }
 
-struct value e_insert(struct value item, struct value list)
+struct value m_insert(struct value item, struct value list)
 {
     if (Value_IsList(list)) {
         list_insert(Value_AsList(list), item);
@@ -146,19 +146,19 @@ struct value e_insert(struct value item, struct value list)
     return Value_Empty();
 }
 
-struct value e_push(struct value item, struct value list)
+struct value m_push(struct value item, struct value list)
 {
-    return e_insert(item, list);
+    return m_insert(item, list);
 }
 
-struct value e_pop(struct value list)
+struct value m_pop(struct value list)
 {
     if (Value_IsList(list))
         return list_pop(Value_AsList(list));
     return Value_Empty();
 }
 
-struct value e_split(struct value v)
+struct value m_split(struct value v)
 {
     if (Value_IsList(v))
         return Value_List(list_split(Value_AsList(v)));
@@ -168,7 +168,7 @@ struct value e_split(struct value v)
 }
 */
 
-struct value e_list(int argc, ...)
+struct value m_list(int argc, ...)
 {
     va_list ap;
     struct list *lst = list_new();

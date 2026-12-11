@@ -23,6 +23,8 @@ unsigned int debug_mask = 0;
 
 static struct scope *defining_scope;
 
+const char *Compile_Prefix = "m_";
+
 static const Option OptTable[] =
 	{
 		{ "W", "",             "suppress multi-return warning" },
@@ -36,6 +38,7 @@ static const Option OptTable[] =
 		{ "E", "",             "Dump AST" },
 		{ "g", "",             "Generate debug info" },
 		{ "O", "level",        "Optimisation level" },
+		{ "P", "prefix",       "prefix for function names" },
 		{ "I", "dir",          "Add include path" },
 		{ "L", "dir",          "Add library path" },
 		{ "l", "lib",          "Link with library" },

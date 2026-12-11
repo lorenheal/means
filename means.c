@@ -24,6 +24,7 @@ extern struct stmt *cur_head;
 unsigned int debug_mask = 0;
 
 extern struct scope *defining_scope;
+char *Compile_Prefix = "m_";
 
 static const Option OptTable[] =
 	{
@@ -38,6 +39,7 @@ static const Option OptTable[] =
 		{ "E", "",             "Dump AST" },
 		{ "g", "",             "Generate debug info" },
 		{ "O", "level",        "Optimisation level" },
+		{ "P", "prefix",       "Prefix for function names" },
 		{ "I", "dir",          "Add include path" },
 		{ "L", "dir",          "Add library path" },
 		{ "l", "lib",          "Link with library" },
@@ -53,6 +55,7 @@ int main(int argc, char *argv[])
 	char *lang = "c";
 	char *optstring = buildOptString(OptTable);
 	char *outfile = NULL;
+	char *prefix = NULL;
 	int opt;
 
 	diagnose(DIAG_DEBUG, DBG_EXEC,"m", 0, 0,
@@ -81,6 +84,10 @@ int main(int argc, char *argv[])
 				break;
 			case 'o':
 				outfile = optarg;
+				break;
+			case 'P':
+				prefix = strdup(optarg);
+				Compile_Prefix = prefix;
 				break;
 			case 'h':
 				nhelp(argv[0], OptTable);
@@ -138,6 +145,7 @@ int main(int argc, char *argv[])
 			func_free(sym->func);
 	scope_free(global_scope);
 	yylex_destroy();
+	if(prefix) free(prefix);
 	if(optstring) free(optstring);
 	return error_count ? 1 : 0;
 	}

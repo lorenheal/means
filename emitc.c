@@ -5,10 +5,12 @@
 #include "symtab.h"
 #include "e_builtins.h"
 #include "builtins.h"
+#include "call.h"
 #include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
 
+extern char *Compile_Prefix;
 
 static struct mstring *emit_expr(struct expr *e);
 
@@ -113,7 +115,7 @@ static struct mstring *emit_mstring_stmt_call(struct stmt *s)
 	{
 	struct mstring *ret = mstring_new(s->name,"emsc");
 	if (is_builtin(s->name))
-		mstring_insert("e_", ret);
+		mstring_insert(Compile_Prefix, ret);
 	mstring_append("(", ret);
 	int first = 1;
 	if (!strcmp(s->name, "exit")||(!strcmp(s->name, "print")))
@@ -175,7 +177,7 @@ static struct mstring *emit_expr(struct expr *e)
 		int argc = 0;
 		char buf[32];
 		argc = arglist_length(e->args);	
-		snprintf(buf, sizeof buf, "e_list(%d", argc);
+		snprintf(buf, sizeof buf, "%slist(%d", Compile_Prefix, argc);
 		ret = mstring_new(buf, "ee-list");
 		for (struct argnode *a = e->args; a; a = argnode_next(a)) 
 			{
@@ -197,7 +199,7 @@ static struct mstring *emit_expr(struct expr *e)
     case EV_CALL:
         {
         ret = mstring_new(e->name, "ee-call");
-		mstring_insert("e_", ret);
+		mstring_insert(Compile_Prefix, ret);
         mstring_append("(", ret);
         struct argnode *a;
         int first = 1;
