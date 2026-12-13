@@ -95,43 +95,40 @@ struct value m_last(struct value v)
     return ret;
 }
 
-/* 
 struct value m_rest(struct value v)
 {
     if (Value_IsList(v))
         return Value_List(list_rest(Value_AsList(v)));
     if (Value_IsWord(v))
-        return Value_Word(mstring_cstr(mstring_rest(Value_AsWord(v))));
+        return Value_Word(mstring_cstr(mstring_rest(Value_AsWord(v),1)));
     return Value_Empty();
 }
-*/
 
-/*
+
 struct value m_find(struct value needle, struct value haystack)
 {
     if (Value_IsList(haystack))
-        return Value_Number(list_find(Value_AsList(haystack), needle));
+        return Value_Number(TO_MEANS_INDEX(list_find(needle, Value_AsList(haystack))));
     if (Value_IsWord(haystack) && Value_IsWord(needle))
-        return Value_Number(mstring_find(Value_AsWord(haystack),
-                                          Value_AsWord(needle)));
+        return Value_Number(TO_MEANS_INDEX(mstring_find( Value_AsWord(needle), Value_AsWord(haystack))));
     return Value_Number(-1);
 }
-*/
+/* */
 
 /* stub: replace with real input when ready * /
 struct value m_read(void)
 {
     return Value_Empty();
 }
-
+*/
 struct value m_append(struct value item, struct value list)
 {
     if (Value_IsList(list)) {
-        list_append(Value_AsList(list), item);
+        list_append(item, Value_AsList(list));
         return list;
     }
     if (Value_IsWord(list) && Value_IsWord(item)) {
-        mstring_append(Value_AsWord(list), mstring_cstr(Value_AsWord(item)));
+        mstring_append(mstring_cstr(Value_AsWord(item)), Value_AsWord(list)) ;
         return list;
     }
     return Value_Empty();
@@ -140,7 +137,7 @@ struct value m_append(struct value item, struct value list)
 struct value m_insert(struct value item, struct value list)
 {
     if (Value_IsList(list)) {
-        list_insert(Value_AsList(list), item);
+        list_insert(item, Value_AsList(list) );
         return list;
     }
     return Value_Empty();
@@ -166,7 +163,6 @@ struct value m_split(struct value v)
         return Value_Word(mstring_cstr(mstring_split(Value_AsWord(v), 1)));
     return Value_Empty();
 }
-*/
 
 struct value m_list(int argc, ...)
 {
@@ -180,4 +176,4 @@ struct value m_list(int argc, ...)
     va_end(ap);
     return Value_List(lst);
 }
-
+/* */
