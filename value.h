@@ -3,6 +3,7 @@
 
 #include "means.h"
 #include <stddef.h>
+#include <stdbool.h>
 
 enum vtype 
 	{
@@ -57,6 +58,7 @@ struct value Value_EmptyType(enum vtype t);
 const char * Value_AsCStr(struct value v);
 double       Value_AsDecimal(struct value v);
 long         Value_AsNumber(struct value v);
+bool         Value_AsBool(struct value v);
 struct func *Value_AsFunc(struct value v);
 struct list *Value_AsList(struct value v);
 struct mstring *Value_AsWord(struct value v);
@@ -79,5 +81,11 @@ struct value Value_Word(const char *s);
 struct value Value_List(struct list *lst);
 struct value Value_Func(struct func *f);
 /**/
+
+double as_double(struct value v);
+enum vtype result_type(struct value a, struct value b);
+struct value Value_Greater(struct value a, struct value b);
+struct value Value_Sub(struct value a, struct value b);
+/* \ldots Value_Add, Value_Less, Value_Equal, \ldots */
 
 #endif /* VALUE_H */

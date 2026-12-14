@@ -13,6 +13,11 @@ struct sym
 	enum vtype   vtype;
 	struct value val;
 	struct func *func;        /* non-NULL when this symbol is a verb */
+	union {                /* allocation flag/id*/
+        int declared;      /* C just 0/1 */
+        int alloca_id;    /* LLVM IR int id*/
+        int stack_slot;   /* assembly */
+    } gen;
 	struct sym  *next;
 	};
 
@@ -34,12 +39,16 @@ struct scope *scope_activation(struct scope *scope);
 struct scope *scope_set_activation(struct scope *act, struct scope *scope);
 struct scope *scope_outer(struct scope *scope);
 void          scope_free(struct scope *s);
+void          scope_insert(const char *name, struct scope *scope);
 
 struct sym   *sym_find_in_scope(const char *name, struct scope *scope);
 struct sym   *sym_find(const char *name, struct scope *scope);
 struct sym   *sym_lookup_or_create(const char *name, struct scope *scope);
 void          sym_set_value(const char *name, struct value v, struct scope *scope);
-void          sym_declare(const char *name, enum vtype type, struct scope *scope);
+/* manage allocated union */
+void sym_mark_unallocated(struct sym *s);   /* called from sym_new */
+void sym_mark_allocated(struct sym *s, int id);     /* C: just sets the flag to 1 */
+int  sym_is_allocated(const struct sym *s);
 void          sym_free(struct sym *sym);
 
 /* #define sym_get_value(N,S) (sym_value(sym_find_in_scope((N),(S)))) */

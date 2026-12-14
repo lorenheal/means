@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "help.h"
 #include "value.h"
 #include "meanslist.h"
 #include "mstring.h"
@@ -155,6 +156,12 @@ struct value Value_EmptyType(enum vtype t)
 	struct value ret = Value_Empty();
 	ret.vtype = t;
 	return(ret);
+	}
+
+bool
+Value_AsBool(struct value v) /* def */
+	{
+	return (v.vtype == T_BOOL ? v.ival : 0);
 	}
 
 long
@@ -344,3 +351,53 @@ int Value_Equal(struct value a, struct value b) /* def */
 		}
 	}
 
+enum vtype result_type(struct value a, struct value b)
+	{
+	if (Value_Type(a) == T_DECIMAL || Value_Type(b) == T_DECIMAL)
+		return T_DECIMAL;
+	if (Value_Type(a) == T_NUMBER && Value_Type(b) == T_NUMBER)
+		return T_NUMBER;
+	return T_UNTYPED;
+	}
+
+double as_double(struct value v)
+	{
+	return (Value_Type(v) == T_DECIMAL) ? Value_AsDecimal(v)
+	       : (double)Value_AsNumber(v);
+	}
+
+struct value Value_Greater(struct value a, struct value b)
+	{
+	struct value r = {.vtype = T_BOOL, .ival =0 };
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = (Value_AsNumber(a) > Value_AsNumber(b));
+	else if (t == T_DECIMAL)
+		r.ival = (as_double(a) > as_double(b));
+	else if (Value_Type(a) == T_WORD && Value_Type(b) == T_WORD)
+		r.ival = (mstring_cmp(a.mval, b.mval) > 0);
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
+		         "cannot compare these types");
+		 }
+	r.ival = (r.ival == 0?0:1); /* clean up after any sloppy comparators */
+	return r;
+	}
+
+struct value Value_Sub(struct value a, struct value b)
+	{
+	struct value r = Value_Number(0);
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = Value_AsNumber(a) - Value_AsNumber(b);
+	else if (t == T_DECIMAL)
+		{
+		r.vtype = T_DECIMAL;
+		r.fval = as_double(a) - as_double(b);
+		}
+	else
+		diagnose(DIAG_ERROR, DBG_VALUE, "vsub", 0, 0,
+		         "cannot subtract these types");
+	return r;
+	}

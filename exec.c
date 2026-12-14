@@ -153,27 +153,6 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 	return result;
 	}
 
-/*
-*return T_DECIMAL if either operand is decimal,
-* else T_NUMBER if both are numbers,
-* else T_UNTYPED
-*/
-enum vtype result_type(struct value a, struct value b) /* def */
-	{
-	int ret = T_UNTYPED;
-	if ((Value_Type(a) == T_DECIMAL) || (Value_Type(b) == T_DECIMAL))
-		ret = T_DECIMAL;
-	else if ((Value_Type(a) == T_NUMBER) && (Value_Type(b) == T_NUMBER))
-		ret = T_NUMBER;
-	return ret;
-	}
-/* promote a number value to double; caller has already checked it is numeric */
-static double as_double(struct value v) /* def */
-	{
-	return (Value_Type(v) == T_DECIMAL) ? Value_AsDecimal(v)
-	       : (double)Value_AsNumber(v);
-	}
-
 struct value
 eval_expr(struct expr *e, struct scope *scope) /* def */
 	{

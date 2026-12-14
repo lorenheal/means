@@ -200,6 +200,11 @@ void mstring_insert(const char *extra, struct mstring *m )
 	m->len += extralen;
 	}
 
+int mstring_cmp(const struct mstring *a, const struct mstring *b)
+	{
+	return(strcmp(mstring_cstr(a), mstring_cstr(b)));
+	}
+
 int mstring_find(const struct mstring *needle, const struct mstring *hay)
 	{
 	if (!hay || !needle || mstring_len(needle) == 0) return -1;

@@ -19,6 +19,9 @@ static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scop
 struct mstring *emit_call(struct callable *c, struct argnode *args, struct scope *scope);
 
 static struct mstring *emit_mstring_stmt_block( struct stmt *s, struct scope *scope);
+static struct mstring *emit_mstring_stmt_while( struct stmt *s, struct scope *scope);
+
+static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope);
 
 
 void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
@@ -102,15 +105,19 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 				case ST_RETURN:
 					break;
 				case ST_IF:
+					t = emit_mstring_stmt_if(s, scope);
+					mstring_append(mstring_cstr(t),ret);
 					break;
 				case ST_WHILE:
+					t = emit_mstring_stmt_while(s, scope);
+					mstring_append(mstring_cstr(t),ret);
 					break;
 				case ST_CALL:
 					{
 					t = emit_mstring_stmt_call(s, scope);
 					mstring_append(mstring_cstr(t),ret);
 					}
-				break;
+					break;
 				case ST_BLOCK:
 					{
 					t = emit_mstring_stmt_block(s, scope);
@@ -134,10 +141,26 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 
 static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *scope)
 	{
-	struct mstring *ret = mstring_new("struct value ", "emsa");
+	struct sym *sym = sym_find_in_scope(s->name, scope);   /* current scope only */
+	struct mstring *ret;
+	if (sym && sym_is_allocated(sym))
+		{
+		/* already a local in this C block — plain assignment */
+		ret = mstring_new("", "emsa");
+		}
+	else
+		{
+		/* new local (or previously inserted but not yet allocated) */
+		if (!sym)
+			{
+			scope_insert(s->name, scope);          /* scope owns it */
+			sym = sym_find_in_scope(s->name, scope);
+			}
+		ret = mstring_new("struct value ", "emsa");
+		sym_mark_allocated(sym, 1);
+		}
 	mstring_append(s->name, ret);
 	mstring_append(" = ", ret);
-
 	struct mstring *rhs = emit_expr(s->expr, scope);
 	if (rhs)
 		{
@@ -160,6 +183,42 @@ static struct mstring *emit_mstring_stmt_block( struct stmt *s, struct scope *sc
 		{
 		mstring_append(mstring_cstr(bs), ret);
 		mstring_free(bs, "emsb");
+		}
+	mstring_append("}\n", ret);
+	return ret;
+	}
+
+static struct mstring *emit_mstring_stmt_while( struct stmt *s, struct scope *scope)
+	{
+	struct mstring *ret = mstring_new("while(Value_AsBool(","emsw");
+	struct mstring *cond = emit_expr(s->expr, scope); /* while condition */
+	mstring_append(mstring_cstr(cond),ret);
+	mstring_append("))\n",ret);
+	mstring_free(cond,"emsw");
+	mstring_append("{\n", ret);
+	struct mstring *wb = emit_stmts( s->body, scope);   /* while body */
+	if(wb)
+		{
+		mstring_append(mstring_cstr(wb), ret);
+		mstring_free(wb, "emsw");
+		}
+	mstring_append("}\n", ret);
+	return ret;
+	}
+
+static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope)
+	{
+	struct mstring *ret = mstring_new("if(\n","emsi");
+	struct mstring *cond = emit_expr(s->expr, scope); /* if condition */
+	mstring_append(mstring_cstr(cond),ret);
+	mstring_append(")",ret);
+	mstring_free(cond,"emsw");
+	mstring_append("{\n", ret);
+	struct mstring *ib = emit_stmts( s->body, scope);   /* if body */
+	if(ib)
+		{
+		mstring_append(mstring_cstr(ib), ret);
+		mstring_free(ib, "emsi");
 		}
 	mstring_append("}\n", ret);
 	return ret;
@@ -209,6 +268,35 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 	struct mstring *ret = NULL;
 	switch (e->etype)
 		{
+		case EV_BINOP: 
+			{
+			struct mstring *left  = emit_expr(e->left,  scope);
+			struct mstring *right = emit_expr(e->right, scope);
+			char *fn    = NULL;
+
+			switch (e->op) {
+			case GREATER_THAN: fn = "Value_Greater"; break;
+			case LESS_THAN:    fn = "Value_Less"; break;
+			case EQUAL_TO:     fn = "Value_Equal"; break;
+			case PLUS:         fn = "Value_Add"; break;
+			case MINUS:        fn = "Value_Sub"; break;
+			/* \ldots other operators \ldots */
+			default:           fn = "Value_Unknown"; 
+				break;
+			}
+
+			struct mstring *ret = mstring_new(fn, "binop");
+			mstring_append("(", ret);
+			mstring_append(mstring_cstr(left),  ret);
+			mstring_append(", ", ret);
+			mstring_append(mstring_cstr(right), ret);
+			mstring_append(")", ret);
+
+
+			mstring_free(left,  "binop");
+			mstring_free(right, "binop");
+			return ret;
+			}
 		case EV_NUM:
 			{
 			char buf[64];

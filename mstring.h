@@ -38,6 +38,7 @@ void            mstring_append(const char *extra, struct mstring *s );
 void            mstring_insert(const char *extra, struct mstring *m );
 int             mstring_find(const struct mstring *needle, const struct mstring *hay );
 int             mstring_refcount(const struct mstring *m);
+int             mstring_cmp(const struct mstring *a, const struct mstring *b);
 char           *mstring_data(struct mstring *m);   /* non-const for the rare mutator */
 
 

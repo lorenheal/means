@@ -7,6 +7,8 @@
 
 struct scope *global_scope = NULL;
 
+static struct sym *sym_new(void);
+
 struct scope *
 scope_new(const char *name, struct scope *outer) /* def */
 	{
@@ -67,6 +69,23 @@ struct scope *scope_outer(struct scope *scope)
 	return (scope ? scope->outer : NULL);
 	}
 
+/* 
+* insert a symbol into a scope. The scope owns it.
+*/
+void
+scope_insert(const char *name, struct scope *scope) /* def */
+	{
+	struct sym *sym = NULL;
+    if (scope && name) 
+		{
+		sym = sym_new();
+		sym->name = strdup(name);
+		sym->next = scope->syms;   /* scope now owns it */
+		scope->syms = sym;
+		}
+	}
+
+
 void scope_free(struct scope *s)
 {
     if (s) {
@@ -86,9 +105,9 @@ static struct sym *sym_new(void) /* def */
 	struct sym *sym = calloc(1, sizeof *sym);
 	if (!sym)
 		{
-		diagnose(DIAG_ERROR, DBG_SYMTAB,"syn", 0, 0, "out of memory");
-		exit(1);
+		diagnose(DIAG_FATAL, DBG_SYMTAB,"syn", 0, 0, "out of memory");
 		}
+	sym_mark_unallocated(sym);	
 	return(sym);
 	}
 
@@ -235,12 +254,17 @@ struct value sym_get_value(char *name, struct scope *scope) /* def */
 	return (ret);
 	}
 
-/*
-These may not be needed.
-struct sym   *sym_lookup_or_create(const char *name, struct scope *scope);
+void sym_mark_unallocated(struct sym *s)
+	{
+	if (s) s->gen.declared = 0;
+	}
 
-void          sym_set_value(const char *name, struct value v, struct scope *scope);
+void sym_mark_allocated(struct sym *s, int id)
+	{
+	if (s) s->gen.declared = id;   /* C: 1; LLVM: alloca id; asm: stack slot */
+	}
 
-void          sym_declare(const char *name, enum vtype type, struct scope *scope);
-
-*/
+int sym_is_allocated(const struct sym *s)
+	{
+	return s && s->gen.declared;   /* non-zero means already allocated */
+	}
