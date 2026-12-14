@@ -208,10 +208,10 @@ static struct mstring *emit_mstring_stmt_while( struct stmt *s, struct scope *sc
 
 static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope)
 	{
-	struct mstring *ret = mstring_new("if(\n","emsi");
+	struct mstring *ret = mstring_new("if(Value_AsBool(","emsi");
 	struct mstring *cond = emit_expr(s->expr, scope); /* if condition */
 	mstring_append(mstring_cstr(cond),ret);
-	mstring_append(")",ret);
+	mstring_append("))\n",ret);
 	mstring_free(cond,"emsw");
 	mstring_append("{\n", ret);
 	struct mstring *ib = emit_stmts( s->body, scope);   /* if body */
@@ -221,6 +221,17 @@ static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope
 		mstring_free(ib, "emsi");
 		}
 	mstring_append("}\n", ret);
+	if(s->else_body)
+		{
+		struct mstring *eb = emit_stmts( s->else_body, scope);   /* if body */
+		if(eb)
+			{
+			mstring_append("else {\n", ret);
+			mstring_append(mstring_cstr(eb), ret);
+			mstring_free(eb, "emsie");
+			mstring_append("}\n", ret);
+			}
+		}
 	return ret;
 	}
 
