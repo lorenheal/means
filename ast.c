@@ -18,7 +18,36 @@ struct etypename etypenames[] =
 	{EV_CALL,"EV_CALL"}
 	};
 
-
+enum vtype
+etype_vtype(struct expr *e, struct scope *scope)
+	{
+	enum vtype ret = T_UNTYPED;
+	if (e)
+		{
+		switch (e->etype)
+			{
+			case EV_NUM:
+				ret = (e->val.vtype == T_DECIMAL) ? T_DECIMAL : T_NUMBER;
+				break;
+			case EV_BOOL:  ret = T_BOOL;  break;
+			case EV_WORD:  ret = T_WORD;  break;
+			case EV_LIST:  ret = T_LIST;  break;
+			case EV_VAR:
+				{
+				struct sym *s = scope ? sym_find(e->name, scope) : NULL;
+				ret = s ? Value_Type(s->val) : T_UNTYPED;
+				}
+				break;
+			case EV_CALL:
+			case EV_BINOP:
+			case EV_UNDEF:
+			default:
+				ret = T_UNTYPED;
+				break;
+			}
+		}
+	return ret;
+	}
 
 static struct stmt *
 stmt_new(enum stype st) /* def */

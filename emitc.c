@@ -67,7 +67,10 @@ struct mstring *emit_call(struct callable *c,
                           struct scope *scope)
 	{
 	(void)scope;
-	struct mstring *ret = mstring_new(callable_name(c), "ec");
+	const char *nm = callable_name(c);
+	if (c->user && c->user->emit_name)
+		nm = c->user->emit_name;
+	struct mstring *ret =  mstring_new(nm, "ec");
 	mstring_append("(", ret);
 	/* vararg builtins expect a leading argc */
 	if (callable_is_vararg(c))
@@ -204,6 +207,8 @@ static struct mstring *emit_mstring_stmt_means( struct stmt *s, struct scope *sc
 	{
 	struct mstring *ret = mstring_new("struct value " ,"emsm");
 	struct mstring *decl = mstring_new("struct value " ,"emsm");
+	if(scope) diagnose(DIAG_DEBUG, DBG_EMIT, "emsm", 
+		s->line, 0, "/* passed scope: %s %p */\n", scope->name, (void *) scope);
 	if(s && s->func && s->func->emit_name)
 		{
 		/* this block could use some refactoring */
@@ -309,8 +314,21 @@ static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope
 
 static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scope)
 	{
-	struct mstring *ret = mstring_new(s->name,"emsc");
-/*	if (is_builtin(s->name)) */
+	struct mstring *ret;
+	struct callable *c = NULL;;
+	if(s)
+		c = find_callable(s->name, s->args, scope);
+	/* else DIAG_FATAL, */
+	if (c) {
+        ret = emit_call(c, stmt_args(s), scope);
+        mstring_append(";\n", ret);
+        callable_free(c);
+		} 
+	else 
+		{
+        ret = mstring_new(s->name, "emsc-bad");
+        mstring_append("();\n", ret);
+		}
 	mstring_append("(", ret);
 	int first = 1;
 	if (!strcmp(s->name, "exit")||(!strcmp(s->name, "print")))
@@ -423,10 +441,10 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 		break;
 		case EV_CALL:
 			{
-			struct callable *c = find_callable(e->name, scope);
+			struct callable *c = find_callable(e->name, e->args, scope);
 			if (c)
 				{
-				ret = emit_call(c, e->args, scope);   /* new helper */
+				ret = emit_call(c, e->args, scope);  
 				callable_free(c);                     /* if find_ returned a fresh wrapper */
 				}
 			else

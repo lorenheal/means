@@ -34,6 +34,9 @@ enum stype
 	ST_UNDEF   /* error */
 	};
 
+enum vtype etype_vtype(struct expr *e, struct scope *scope);
+
+
 struct expr
 	{
 	enum etype etype;

@@ -6,6 +6,7 @@
 
 struct callable {
     char        *name;
+    char        *emit_name; /* name, possibly mangled, to be used in an emitter */
     int          param_count;
     int          is_rest;
     int          is_vararg;
@@ -26,7 +27,7 @@ void             callable_set_builtin(struct callable *c,
                      struct value (*fn)(struct value *, int, struct scope *));
 void             callable_set_user(struct callable *c, struct func *f);
 
-struct callable *find_callable(const char *name, struct scope *s);
+struct callable *find_callable(const char *name, struct argnode *args, struct scope *s);
 struct value     call_callable(struct callable *c,
                                struct value *args, int argc,
                                struct scope *s);

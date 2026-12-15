@@ -109,39 +109,71 @@ void callable_set_user(struct callable *c, struct func *f)
 		}
 	}
 
-struct callable *find_callable(const char *name, struct scope *s)
+/* helper: walk the param list against the arg expressions */
+static int
+params_match_args(const struct func *f, struct argnode *args, struct scope *scope)
 	{
-	struct callable *ret  = NULL;
-	struct callable *head = NULL;
-	struct callable *tail = NULL;
+	struct param *p;
+	struct argnode *a;
+	enum vtype got; 
+	int ok = 1;
+	if (!f)
+		ok = 0;
+	else
+		{
+		for (p = f->params, a = args; p && a && ok; p = p->next, a = a->next)
+			{
+			got = etype_vtype(a->expr, scope);   
+			if (p->vtype != T_ANY && p->vtype != got)
+				ok = 0;
+			}
+		/* remaining params or args means mismatch (unless rest) */
+		if (ok && (p || a) && !f->is_rest)
+			ok = 0;
+		}
+	return ok;
+	}
+
+struct callable *
+find_callable(const char *name, struct argnode *args, struct scope *scope)
+	{
+	struct callable *ret = NULL;
+	struct func *chosen = NULL;
 	if (!name)
 		{
 		diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0, "null name");
 		}
 	else
 		{
-		for (struct scope *sc = s; sc; sc = sc->outer)
+		for (struct scope *sc = scope; sc && !chosen; sc = sc->outer)
 			{
-			for (struct sym *sym = sc->syms; sym; sym = sym->next)
+			for (struct sym *sym = sc->syms; sym && !chosen; sym = sym->next)
 				{
 				if (sym->vtype == T_FUNC && sym->func &&
-						(strcmp(sym->name, name) == 0))
+				    strcmp(sym->name, name) == 0)
 					{
-					struct callable *c = callable_new(name);
-					callable_set_user(c, sym->func);   /* head of the chain */
-					c->param_count = sym->func->param_count;
-					c->is_rest     = sym->func->is_rest;
-					if(!head)
-						head = c;
-					else
-						tail->next = c;
-					tail = c;
+					for (struct func *f = sym->func; f && !chosen; f = f->next_overload)
+						{
+						if (params_match_args(f, args, scope))
+							chosen = f;
+						}
 					}
 				}
 			}
-		ret = head;
-		if(!ret)
-			diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0, "undefined function: %s", name);
+		if (chosen)
+			{
+			ret = callable_new(name);
+			callable_set_user(ret, chosen);
+			ret->param_count = chosen->param_count;
+			ret->is_rest     = chosen->is_rest;
+			if (chosen->emit_name)
+				ret->emit_name = strdup(chosen->emit_name);
+			}
+		else
+			{
+			diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0,
+			         "undefined function: %s", name);
+			}
 		}
 	return ret;
 	}

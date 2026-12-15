@@ -114,7 +114,7 @@ func_define(const char *name, struct param *params, struct stmt *body, struct sc
 	int saw_rest = 0;
 	/**/
 	f->name          = strdup(name);
-	f->name          = mangle_name(name, params);
+	f->emit_name          = mangle_name(name, params);
 	f->params        = params;
 	f->body          = body;
 	f->lexical_scope = local;
