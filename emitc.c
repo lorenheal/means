@@ -10,10 +10,10 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-extern char *Compile_Prefix;
 
 static struct mstring *emit_expr(struct expr *e, struct scope *scope);
 
+static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *scope);
 static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *scope);
 static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scope);
 struct mstring *emit_call(struct callable *c, struct argnode *args, struct scope *scope);
@@ -36,21 +36,30 @@ void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
 	va_end(args);
 	}
 
+struct mstring *global_declares;
+struct mstring *global_funcdefs;
+
 void
 emitc(FILE *outf, struct stmt *stmts, struct scope *scope) /* def */
 	{
-	/* scope is probably global */
+	global_declares = mstring_new("","emitc");
+	global_funcdefs = mstring_new("","emitc");
+	struct mstring *statements = emit_stmts(stmts, scope); /* appends to declares & funcdefs */
+	
 	d_fprintf(0,outf,"#include <stdio.h>\n");
 	d_fprintf(0,outf,"#include \"value.h\"\n");
 	d_fprintf(0,outf,"#include \"e_builtins.h\"\n");
 	d_fprintf(0,outf,"\n");
 	d_fprintf(0,outf,"int debug_mask = 0;\n");
 	d_fprintf(0,outf,"\n");
+	d_fprintf(0,outf,mstring_cstr(global_declares));
 	d_fprintf(0,outf,"int main(void)\n");
 	d_fprintf(0,outf,"{\n");
-	d_fprintf(0,outf, mstring_cstr(emit_stmts(stmts, scope)));
+	d_fprintf(0,outf, mstring_cstr(statements));
 	d_fprintf(0,outf,"return 0;\n");
 	d_fprintf(0,outf,"}\n");
+
+	d_fprintf(0,outf,mstring_cstr(global_funcdefs));
 	}
 
 struct mstring *emit_call(struct callable *c,
@@ -59,7 +68,6 @@ struct mstring *emit_call(struct callable *c,
 	{
 	(void)scope;
 	struct mstring *ret = mstring_new(callable_name(c), "ec");
-	mstring_insert(Compile_Prefix, ret);
 	mstring_append("(", ret);
 	/* vararg builtins expect a leading argc */
 	if (callable_is_vararg(c))
@@ -88,7 +96,7 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 	{
 	struct mstring *ret = mstring_new("/* */\n","emit_stmt");
 	if(!s)
-		diagnose(DIAG_FATAL, DBG_EMIT, "ecs", 0, 0, "null statement" ); 
+		diagnose(DIAG_ERROR, DBG_EMIT, "ecs", 0, 0, "null statement" ); 
 	else
 		{
 		while(s)
@@ -96,12 +104,16 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 			struct mstring *t = mstring_new("\n","emit_stmt,type");
 			switch(stmt_type(s))
 				{
+				case ST_MEANS: 
+					t =  emit_mstring_stmt_means(s, scope);
+					mstring_append(mstring_cstr(t), global_funcdefs);
+					break;
 				case ST_ASSIGN:
 					{
-					struct mstring *t = emit_mstring_stmt_assign(s, scope);
+					t = emit_mstring_stmt_assign(s, scope);
 					mstring_append(mstring_cstr(t), ret);
 					}
-				break;
+					break;
 				case ST_RETURN:
 					break;
 				case ST_IF:
@@ -175,6 +187,66 @@ static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *sc
 	return ret;
 	}
 
+static void emit_params(struct func *f, struct mstring *ret)
+{
+    int first = 1;
+	if(f)
+    for (struct param *p = f->params; p; p = p->next) {
+        if (!first) mstring_append(", ", ret);
+        first = 0;
+        mstring_append("struct value ", ret);
+        mstring_append(p->name, ret);
+    }
+    if (first) mstring_append("void", ret);   /* zero-arg */
+}
+
+static struct mstring *emit_mstring_stmt_means( struct stmt *s, struct scope *scope)
+	{
+	struct mstring *ret = mstring_new("struct value " ,"emsm");
+	struct mstring *decl = mstring_new("struct value " ,"emsm");
+	if(s && s->func && s->func->emit_name)
+		{
+		/* this block could use some refactoring */
+		struct func *f = s->func;
+		struct scope *body_scope = scope_new(f->emit_name, f->lexical_scope);
+		mstring_append(f->emit_name,ret); 
+		/**/
+		mstring_append(f->emit_name,decl); 
+		/**/
+		mstring_append("(",ret);
+		mstring_append("(",decl);
+		/**/
+		emit_params(s->func, ret);
+		emit_params(s->func, decl);
+		/**/
+		mstring_append(") /* def */\n", ret);
+		mstring_append(");\n", decl);
+		/**/
+		mstring_append(mstring_cstr(decl), global_declares);
+		mstring_free(decl,"emsm");
+		/**/
+		mstring_append("{\n", ret);
+		/* bind parameters so the body emitter sees them as already allocated */
+		for (struct param *p = f->params; p; p = p->next) 
+			{
+			scope_insert(p->name, body_scope);
+			sym_mark_allocated(sym_find(p->name, body_scope), 1);
+			}
+		struct mstring *bs = emit_stmts(f->body, body_scope);  
+		if(bs)
+			{
+			mstring_append(mstring_cstr(bs), ret);
+			mstring_free(bs, "emsm"); 
+			}
+		mstring_append("\n}\n", ret);
+		}
+	else
+		{
+		diagnose(DIAG_ERROR,DBG_FUNC,"emsm",s? s->line:0,0,"null function");
+		}
+	return ret;
+	}
+
 static struct mstring *emit_mstring_stmt_block( struct stmt *s, struct scope *scope)
 	{
 	struct mstring *ret = mstring_new("{\n","emsb");
@@ -238,8 +310,7 @@ static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope
 static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scope)
 	{
 	struct mstring *ret = mstring_new(s->name,"emsc");
-	if (is_builtin(s->name))
-		mstring_insert(Compile_Prefix, ret);
+/*	if (is_builtin(s->name)) */
 	mstring_append("(", ret);
 	int first = 1;
 	if (!strcmp(s->name, "exit")||(!strcmp(s->name, "print")))
@@ -331,7 +402,7 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			int argc = 0;
 			char buf[32];
 			argc = arglist_length(e->args);
-			snprintf(buf, sizeof buf, "%slist(%d", Compile_Prefix, argc);
+			snprintf(buf, sizeof buf, "list(%d", argc);
 			ret = mstring_new(buf, "ee-list");
 			for (struct argnode *a = e->args; a; a = argnode_next(a))
 				{
@@ -369,7 +440,6 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 		/*
 		{
 		ret = mstring_new(e->name, "ee-call");
-		mstring_insert(Compile_Prefix, ret);
 		mstring_append("(", ret);
 		struct argnode *a;
 		int first = 1;

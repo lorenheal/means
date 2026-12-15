@@ -81,6 +81,16 @@ stmt_assign(char *name, struct expr *expr, int is_const) /* def */
 	}
 
 struct stmt *
+stmt_means(const char *name, struct param *params, /* def */
+           struct stmt *body, struct scope *lex)
+	{
+    struct func *f = func_define(name, params, body, lex);
+    struct stmt *s = stmt_new(ST_MEANS);
+    s->func = f;
+    return s;
+	}
+
+struct stmt *
 stmt_return(struct argnode *args) /* def */
 	{
 	struct stmt *s = stmt_new(ST_RETURN);

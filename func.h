@@ -13,6 +13,7 @@ struct expr;
 struct func
 	{
 	char *name;
+	char *emit_name;
 	struct param *params;
 	int param_count;
 	struct stmt *body;
@@ -35,6 +36,8 @@ void func_set_is_rest(struct func *f, int is_rest);
 
 const char *func_name(const struct func *f);
 
+char *mangle_name(const char *name, struct param *params);
+
 
 void func_add_param(struct func *f, const char *name, struct value init);
 int  func_param_count(const struct func *f);
@@ -47,7 +50,7 @@ struct stmt *func_body(const struct func *f);
 struct value (*func_builtin(const struct func *f))(struct scope *);
 
 void         func_free(struct func *f);
-struct func *func_define(char *name, struct param *params, struct stmt *body,
+struct func *func_define(const char *name, struct param *params, struct stmt *body,
 			 struct scope *scope);
 
 struct func *

@@ -27,6 +27,7 @@ enum stype
 	ST_ASSIGN,
 	ST_RETURN,
 	ST_IF,
+	ST_MEANS,
 	ST_WHILE,
 	ST_CALL,
 	ST_BLOCK,
@@ -53,6 +54,7 @@ struct stmt
 	struct expr *expr;          /* assign / if / while / return */
 	struct stmt *body;          /* if / while / block */
 	struct stmt *else_body;     /* if */
+	struct func *func;          /* function definitions */
 	struct argnode *args;       /* call / return */
 	int is_const;               /* assign */
 	int line;                   /* yylineno at creation */
@@ -66,6 +68,8 @@ struct stmt *stmt_return(struct argnode *args);
 struct stmt *stmt_if(struct expr *cond, struct stmt *thenb, struct stmt *elseb);
 struct stmt *stmt_while(struct expr *cond, struct stmt *body);
 struct stmt *stmt_call(char *name, struct argnode *args);
+struct stmt *stmt_means(const char *name, struct param *params,
+                     struct stmt *body, struct scope *lex);
 
 struct argnode *pack_if_multi(struct argnode *args);
 

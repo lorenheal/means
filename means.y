@@ -51,7 +51,7 @@ struct stmt *cur_head;
 %type <stmtl>  statement_list block opt_statement_list
 %type <argl>   expr_list arglist 
 %type <pinfo>  paramlist param
-%type <fptr>   funcdef
+%type <sptr>   funcdef
 %type <ival>   const_or_not cmp_op
 
 %nonassoc THEN
@@ -86,9 +86,9 @@ statement
     | return_stmt                 { $$ = $1; }
     | if_stmt                     { $$ = $1; }
     | while_stmt                  { $$ = $1; }
-    | call_stmt   DOT                { $$ = $1; }
+    | call_stmt   DOT             { $$ = $1; }
     | block DOT                   { $$ = stmt_block($1); }
-    | funcdef                     { $$ = NULL; }   /* body already terminated */
+    | funcdef                     { $$ = $1; }
     ;
 
 const_or_not
@@ -141,7 +141,7 @@ funcdef
         {
           struct scope *lex = defining_scope;
           defining_scope = $<scope>6;          /* restore */
-          $$ = func_define($2, $3, $7, lex);
+          $$ = stmt_means($2, $3, $7, lex);
         }
     ;
 

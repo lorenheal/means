@@ -4,8 +4,10 @@
 #include "help.h"
 #include "func.h"
 #include "params.h"
+#include "mstring.h"
 
 struct expr;
+extern char *Compile_Prefix;
 
 struct func *
 func_new(void) /* def */
@@ -37,6 +39,21 @@ func_create_builtin(const char *name, struct scope *lexical, /* def */
 	func_set_is_rest(f, is_rest);
 	return f;
 	 }
+
+char *mangle_name(const char *name, struct param *params)
+{
+    struct mstring *m = mstring_new(Compile_Prefix, "mangle");
+    mstring_append(name, m);
+    for (struct param *p = params; p; p = p->next) {
+        mstring_append("_", m);
+        mstring_append(Value_TypeName(p->vtype), m);
+    }
+    if (!params)
+        mstring_append("_v", m);
+    char *s = strdup(mstring_cstr(m));
+    mstring_free(m, "mangle");
+    return s;
+}
 
 void show_func(struct func *f, const char *where, int line)
 {
@@ -88,7 +105,7 @@ func_next_overload(const struct func *f) /* def */
 	}
 
 struct func *
-func_define(char *name, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
+func_define(const char *name, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
 	{
 	struct scope *local = scope_new(name, enclosing); /* makes its own copy */
 	struct func *f = func_new();
@@ -97,6 +114,7 @@ func_define(char *name, struct param *params, struct stmt *body, struct scope *e
 	int saw_rest = 0;
 	/**/
 	f->name          = strdup(name);
+	f->name          = mangle_name(name, params);
 	f->params        = params;
 	f->body          = body;
 	f->lexical_scope = local;

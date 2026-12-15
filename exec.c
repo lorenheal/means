@@ -314,6 +314,8 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				Value_Free(v, "ST_ASSIGN");
 				break;
 				}
+			case ST_MEANS: /* already handled by grammar -> stmt_means -> func_define */
+				break;
 			case ST_CALL:
 				{
 				struct value r = call_func(stmt_name(s), stmt_args(s), scope);
