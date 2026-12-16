@@ -476,7 +476,7 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			break;
 			}
 		default:
-			ret = mstring_new("/* unhandled expr */", "ee-def");
+			ret = mstring_new("/* unhandled expression */ Value_Empty()", "ee-def");
 			break;
 		}
 	return ret;
