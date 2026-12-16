@@ -268,3 +268,15 @@ int sym_is_allocated(const struct sym *s)
 	{
 	return s && s->gen.declared;   /* non-zero means already allocated */
 	}
+
+void sym_set_vtype(enum vtype vt, struct sym *sym)
+	{
+	if(sym)
+		{
+		sym->vtype = vt;
+		sym->val.vtype = vt;
+		}
+	if (vt != sym->val.vtype)
+		diagnose(DIAG_WARNING,DBG_SYMTAB,"ssv",0,0,"sym vtype %d sym->val.type %d",
+			vt, sym->val.vtype);
+	}

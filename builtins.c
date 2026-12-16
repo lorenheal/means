@@ -39,7 +39,6 @@ static struct value builtin_insert(struct scope *);
 static struct value builtin_push(struct scope *);
 static struct value builtin_pop(struct scope *);
 static struct value builtin_split(struct scope *);
-/* static struct value builtin_roll(struct scope *);*/
 /* static struct value builtin_join(struct scope *); */
 
 /* type vectors for the overloads that need them */
@@ -61,9 +60,9 @@ static const struct builtin_desc builtins[] =
 		{ "length",  builtin_length,  1, 0, 0, ty_1_any },
 		{ "find",    builtin_find,    2, 0, 0, ty_2_any_list },
 		{ "find",    builtin_find,    2, 0, 0, ty_2_word_word },
-		{ "exit",    builtin_exit,    0, 1, 1, NULL },               /* exit. */
-		{ "exit",    builtin_exit,    1, 0, 1, ty_1_number },        /* exit 1. */
-		{ "exit",    builtin_exit,    2, 0, 1, ty_2_number_word },   /* exit 1 and "msg". */
+		{ "exit",    builtin_exit,    0, 1, 1, NULL },           /* exit. */
+		{ "exit",    builtin_exit,    1, 0, 1, ty_1_number },    /* exit 1. */
+		{ "exit",    builtin_exit,    2, 0, 1, ty_2_number_word }, /* exit 1 and "msg". */
 		{ "read", builtin_read, 0, 1, 1, NULL },
 		{ "first",  builtin_first,  1, 0, 0, ty_1_any },
 		{ "rest",   builtin_rest,   1, 0, 0, ty_1_any },
@@ -75,12 +74,10 @@ static const struct builtin_desc builtins[] =
 		{ "insert", builtin_insert, 2, 0, 0, ty_2_word_word },
 		{ "push",   builtin_push,   2, 0, 0, ty_2_any_list },
 		{ "pop",    builtin_pop,    1, 0, 0, ty_1_list },
-	/*   { "join",   builtin_join,   2, 0, ty_2_any_list }, */
-	/*   { "join",   builtin_join,   2, 0, ty_2_word_word}, */
-	/*   { "roll",   builtin_roll,   0, 1, NULL },          */
+	/*  { "join",   builtin_join,   2, 0, ty_2_any_list }, */
+	/*  { "join",   builtin_join,   2, 0, ty_2_word_word}, */
 		{ NULL, NULL, 0, 0, 0, NULL }
 	};
-
 
 int is_builtin(const char *builtin_name)
 	{

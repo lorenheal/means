@@ -35,6 +35,10 @@ func_create_builtin(const char *name, struct scope *lexical, /* def */
                     struct value (*fn)(struct scope *), int is_rest)
 	{
 	struct func *f = func_create(name, lexical);
+	struct mstring *en = mstring_new(name,"fcb");
+	mstring_insert(Compile_Prefix, en);
+	f->emit_name = strdup(mstring_cstr(en));
+	mstring_free(en,"fcb");
 	func_set_builtin(f, fn);
 	func_set_is_rest(f, is_rest);
 	return f;
@@ -226,4 +230,22 @@ struct value
 (*func_builtin(const struct func *f))(struct scope *) /* def */
 	{
 	return f ? f->builtin : NULL;
+	}
+
+enum vtype
+func_result_type(struct func *f)
+	{
+	enum vtype ret = T_UNTYPED;
+	if (f && f->body)
+		{
+		for (struct stmt *s = f->body; s; s = s->next)
+			{
+			if (s->stype == ST_RETURN && s->expr)
+				{
+				ret = etype_vtype(s->expr, f->lexical_scope);
+				break;
+				}
+			}
+		}
+	return ret;
 	}

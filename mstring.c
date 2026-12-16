@@ -180,6 +180,28 @@ void mstring_append( const char *extra, struct mstring *m)
 	m->len += extralen;
 	}
 
+void mstring_append_fmt(const char *fmt, struct mstring *m, ...) 
+	{
+    va_list ap;
+    va_start(ap, fmt);
+    int needed = vsnprintf(NULL, 0, fmt, ap);
+    va_end(ap);
+    if (needed >= 0) 
+		{
+		char *tmp = malloc((size_t)needed + 1);
+		if (!tmp) 
+			diagnose(DIAG_FATAL, DBG_MSTRING,"maf",0,0,"malloc fail");
+		else
+			{
+			va_start(ap, fmt);
+			vsnprintf(tmp, (size_t)needed + 1, fmt, ap);
+			va_end(ap);
+			mstring_append(tmp, m);
+			}
+		free(tmp);
+		}
+	}
+
 void mstring_insert(const char *extra, struct mstring *m )
 	{
 	if (!m || !extra) return;     /* ERROR: null */

@@ -49,6 +49,8 @@ void Value_Set_Constant(struct value *v);
 struct value Value_Init(struct value v, int init);   /* uninitialized = 0, initialized = 1 */
 struct value Value_Uninit(struct value v);  /* makes v uninitialized  */
 struct value Value_Empty(void);
+struct value Value_True(void);
+struct value Value_False(void);
 struct value Value_Copy(struct value v);          /* returns an owned copy */
 void         Value_Free(struct value v, const char *who);          /* free owned copy with this */
 int         Value_Print(const struct value *v);   /* number of items printed */
@@ -85,7 +87,15 @@ struct value Value_Func(struct func *f);
 double as_double(struct value v);
 enum vtype result_type(struct value a, struct value b);
 struct value Value_Greater(struct value a, struct value b);
+struct value Value_Less(struct value a, struct value b);
+struct value Value_AtLeast(struct value a, struct value b);
+struct value Value_AtMost(struct value a, struct value b);
+struct value Emit_Value_Equal(struct value a, struct value b);
+struct value Value_Unequal(struct value a, struct value b);
 struct value Value_Sub(struct value a, struct value b);
-/* \ldots Value_Add, Value_Less, Value_Equal, \ldots */
+struct value Value_Plus(struct value a, struct value b);
+struct value Value_Times(struct value a, struct value b);
+struct value Value_Over(struct value a, struct value b);
+struct value Value_Over(struct value a, struct value b);
 
 #endif /* VALUE_H */

@@ -57,5 +57,6 @@ struct value sym_get_value(char *name, struct scope *scope);
 void          sym_define_function(const char *name, struct func *f, struct scope *scope);
 struct func  *sym_find_function(const char *name, struct scope *scope);
 
+void sym_set_vtype (enum vtype vt, struct sym *sym);
 
 #endif /* SYMTAB_H */

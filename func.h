@@ -34,6 +34,8 @@ struct func *func_next_overload(const struct func *f);
 int func_is_rest(const struct func *f);
 void func_set_is_rest(struct func *f, int is_rest);
 
+enum vtype func_result_type(struct func *f);
+
 const char *func_name(const struct func *f);
 
 char *mangle_name(const char *name, struct param *params);

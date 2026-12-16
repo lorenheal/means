@@ -10,6 +10,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+extern const char *Compile_Prefix;
 
 static struct mstring *emit_expr(struct expr *e, struct scope *scope);
 
@@ -22,6 +23,7 @@ static struct mstring *emit_mstring_stmt_block( struct stmt *s, struct scope *sc
 static struct mstring *emit_mstring_stmt_while( struct stmt *s, struct scope *scope);
 
 static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope);
+struct mstring *emit_arglist(struct argnode *arglist, struct scope *scope);
 
 
 void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
@@ -73,7 +75,7 @@ struct mstring *emit_call(struct callable *c,
 	struct mstring *ret =  mstring_new(nm, "ec");
 	mstring_append("(", ret);
 	/* vararg builtins expect a leading argc */
-	if (callable_is_vararg(c))
+	if (callable_is_vararg(c) || callable_is_rest(c))
 		{
 		int n = 0;
 		for (struct argnode *a = args; a; a = a->next) n++;
@@ -82,12 +84,11 @@ struct mstring *emit_call(struct callable *c,
 		mstring_append(buf, ret);
 		if (args) mstring_append(", ", ret);
 		}
-
 	/* ordinary arguments */
 	for (struct argnode *a = args; a; a = a->next)
 		{
 		struct mstring *arg = emit_expr(a->expr, scope);
-		mstring_append(mstring_cstr(arg), ret);   /* or whatever your append is called */
+		mstring_append(mstring_cstr(arg), ret);   
 		mstring_free(arg, "emit_call");
 		if (a->next) mstring_append(", ", ret);
 		}
@@ -97,7 +98,7 @@ struct mstring *emit_call(struct callable *c,
 
 struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 	{
-	struct mstring *ret = mstring_new("/* */\n","emit_stmt");
+	struct mstring *ret = mstring_new("","emit_stmt");
 	if(!s)
 		diagnose(DIAG_ERROR, DBG_EMIT, "ecs", 0, 0, "null statement" ); 
 	else
@@ -118,6 +119,38 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 					}
 					break;
 				case ST_RETURN:
+					{
+					struct argnode *args = s->args;
+					if (!args)
+						{
+						diagnose(DIAG_DEBUG, DBG_EMIT, "es-str1", 0, 0, 
+							"/* return with null args */");
+						mstring_append("return Value_Empty();\n", ret);
+						break;
+						}
+					if (args->next == NULL)
+						{
+						/* single value: return it directly */
+						t = emit_expr(args->expr, scope);
+						mstring_append("return ", ret);
+						mstring_append(mstring_cstr(t), ret);
+						mstring_append(";\n", ret);
+						}
+					else
+						{
+						char buf[32];
+						/* several values: wrap them so C sees one struct value */
+						t = emit_arglist(args, scope);
+						mstring_append("return m_list(", ret);
+						/* count the args for the first parameter */
+						int n = 0;
+						for (struct argnode *a = args; a; a = a->next) n++;
+						snprintf(buf, sizeof(buf), "%d, ", n);
+						mstring_append(buf, ret);
+						mstring_append(mstring_cstr(t), ret);
+						mstring_append(");\n", ret);
+						}
+					}
 					break;
 				case ST_IF:
 					t = emit_mstring_stmt_if(s, scope);
@@ -177,6 +210,8 @@ static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *sc
 	mstring_append(s->name, ret);
 	mstring_append(" = ", ret);
 	struct mstring *rhs = emit_expr(s->expr, scope);
+	if (rhs && sym)
+    sym_set_vtype(etype_vtype(s->expr, scope), sym);
 	if (rhs)
 		{
 		mstring_append(mstring_cstr(rhs), ret);
@@ -318,7 +353,8 @@ static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scop
 	struct callable *c = NULL;;
 	if(s)
 		c = find_callable(s->name, s->args, scope);
-	/* else DIAG_FATAL, */
+	else
+		diagnose(DIAG_FATAL, DBG_EMIT, "emsc", 0, 0, "null statement" );
 	if (c) {
         ret = emit_call(c, stmt_args(s), scope);
         mstring_append(";\n", ret);
@@ -326,40 +362,27 @@ static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scop
 		} 
 	else 
 		{
-        ret = mstring_new(s->name, "emsc-bad");
-        mstring_append("();\n", ret);
+		diagnose(DIAG_ERROR, DBG_EMIT, "emsc", 0, 0, "undefined function: %s", s->name);
+        ret = mstring_new("/* bad call */", "emsc");
 		}
-	mstring_append("(", ret);
-	int first = 1;
-	if (!strcmp(s->name, "exit")||(!strcmp(s->name, "print")))
-		{
-		char buf[16];
-		int argc = arglist_length(stmt_args(s));
-		snprintf(buf, sizeof buf, "%d", argc);
-		mstring_append(buf, ret);
-		mstring_append(", ", ret);
-		}
-	struct argnode *a;
-	for (a = stmt_args(s); a; a = argnode_next(a))
-		{
-		if (!first) mstring_append(", ", ret);
-		first = 0;
-		/**/
-		struct mstring *argtxt = emit_expr(a->expr, scope);
-		if (argtxt)
-			{
-			mstring_append(mstring_cstr(argtxt), ret);
-			mstring_free(argtxt, "emsc");
-			}
-		else
-			{
-			mstring_append("/* bad arg */", ret);
-			}
-		}
-	/**/
-	mstring_append(");\n", ret);
 	return ret;
 	}
+
+struct mstring *emit_arglist(struct argnode *arglist, struct scope *scope)
+{
+	struct mstring *ret = mstring_new("", "emit_arglist");
+	if (!arglist)
+		return ret;
+	for (struct argnode *a = arglist; a; a = a->next)
+		{
+		struct mstring *e = emit_expr(a->expr, scope);
+		if (a != arglist)
+			mstring_append(", ", ret);
+		mstring_append(mstring_cstr(e), ret);
+		mstring_free(e,"ea");
+		}
+	return ret;
+}
 
 static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 	{
@@ -377,10 +400,17 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			switch (e->op) {
 			case GREATER_THAN: fn = "Value_Greater"; break;
 			case LESS_THAN:    fn = "Value_Less"; break;
-			case EQUAL_TO:     fn = "Value_Equal"; break;
-			case PLUS:         fn = "Value_Add"; break;
+			case EQUAL_TO:     fn = "Emit_Value_Equal"; break;
+			case PLUS:         fn = "Value_Plus"; break;
 			case MINUS:        fn = "Value_Sub"; break;
-			/* \ldots other operators \ldots */
+			case TIMES:        fn = "Value_Times"; break;
+			case OVER:         fn = "Value_Over"; break;
+			case LOGICAL_AND : fn = "Value_LAnd" ; break;
+			case LOGICAL_OR : fn = "Value_LOR" ; break;
+			case EXCLUSIVE_OR: fn = "Value_XOR" ; break;
+			case UNEQUAL_TO: fn = "Value_Unequal" ; break;
+			case AT_LEAST : fn = "Value_AtLeast" ; break;
+			case AT_MOST: fn = "Value_AtMost" ; break;
 			default:           fn = "Value_Unknown"; 
 				break;
 			}
@@ -420,7 +450,7 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			int argc = 0;
 			char buf[32];
 			argc = arglist_length(e->args);
-			snprintf(buf, sizeof buf, "list(%d", argc);
+			snprintf(buf, sizeof buf, "%slist(%d",Compile_Prefix, argc);
 			ret = mstring_new(buf, "ee-list");
 			for (struct argnode *a = e->args; a; a = argnode_next(a))
 				{
@@ -444,36 +474,17 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			struct callable *c = find_callable(e->name, e->args, scope);
 			if (c)
 				{
-				ret = emit_call(c, e->args, scope);  
-				callable_free(c);                     /* if find_ returned a fresh wrapper */
+				ret = emit_call(c, e->args, scope);   /* uses c->emit_name if set */
+				callable_free(c);
 				}
 			else
 				{
 				diagnose(DIAG_ERROR, DBG_EMIT, "ee", 0, 0,
-				         "undefined function: %s", e->name);
+						 "undefined function: %s", e->name);
 				ret = mstring_new("0", "ee-badcall");
 				}
 			break;
 			}
-		/*
-		{
-		ret = mstring_new(e->name, "ee-call");
-		mstring_append("(", ret);
-		struct argnode *a;
-		int first = 1;
-		for (a = e->args; a; a = argnode_next(a)) {
-		    if (!first) mstring_append(", ", ret);
-		    first = 0;
-		    struct mstring *at = emit_expr(a->expr, scope);
-		    if (at) {
-		        mstring_append(mstring_cstr(at), ret);
-		        mstring_free(at, "ee-call");
-		    }
-		}
-		mstring_append(")", ret);
-		}
-		break;
-		*/
 		default:
 			ret = mstring_new("/* unhandled expr */", "ee-def");
 			break;

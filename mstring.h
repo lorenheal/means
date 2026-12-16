@@ -3,6 +3,7 @@
 
 #include "means.h"
 #include <stddef.h>
+#include <stdarg.h>
 
 
 /*
@@ -35,6 +36,7 @@ int             mstring_len(const struct mstring *s);
 struct mstring *mstring_split(struct mstring *m, int n);
 struct mstring *mstring_rest(struct mstring *m, int n);
 void            mstring_append(const char *extra, struct mstring *s );
+void            mstring_append_fmt(const char *fmt, struct mstring *m,...);
 void            mstring_insert(const char *extra, struct mstring *m );
 int             mstring_find(const struct mstring *needle, const struct mstring *hay );
 int             mstring_refcount(const struct mstring *m);

@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include "ast.h"
 #include "func.h"
+#include "call.h"
 #include "help.h"
 
 extern int yylineno;
@@ -39,7 +40,23 @@ etype_vtype(struct expr *e, struct scope *scope)
 				}
 				break;
 			case EV_CALL:
+				{
+				struct callable *c = find_callable(e->name, e->args, scope);
+				if (c && c->user)
+					ret = func_result_type(c->user);   /* add this, or default */
+				if (!ret || ret == T_UNTYPED)
+					ret = T_NUMBER;                    /* temporary fallback */
+				if (c) callable_free(c);
+				}
+				break;
 			case EV_BINOP:
+				{
+				enum vtype lt = etype_vtype(e->left,  scope);
+				enum vtype rt = etype_vtype(e->right, scope);
+				ret = (lt == T_DECIMAL || rt == T_DECIMAL)
+				      ? T_DECIMAL : T_NUMBER;
+				}
+				break;
 			case EV_UNDEF:
 			default:
 				ret = T_UNTYPED;

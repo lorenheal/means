@@ -201,4 +201,3 @@ struct value call_callable(struct callable *c,
 	         "callable %s has neither builtin nor user body", c->name);
 	return ret;
 	}
-

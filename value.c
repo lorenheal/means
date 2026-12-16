@@ -25,12 +25,27 @@ void e_print_value(struct value v) /* def */
 }
 
 
+struct value Value_True(void) /* def */
+	{	
+	struct value ret = Value_Empty();
+	ret.vtype = T_BOOL; 
+	ret.ival = 1;
+	return(ret);
+	}
+
+struct value Value_False(void) /* def */
+	{	
+	struct value ret = Value_True();
+	ret.ival = 0;
+	return(ret);
+	}
+
+
 struct value Value_Empty(void) /* def */
 	{
 	struct value ret = { .vtype = T_EMPTY, .initialized = 1 };
 	return ret;
 	}
-
 /*
 * Together with Value_Empty, Value_IsInit() and Value_UnInit() manage
 * whether a (eventual variable or) function parameter is declared but
@@ -385,6 +400,23 @@ struct value Value_Greater(struct value a, struct value b)
 	return r;
 	}
 
+struct value Value_Plus(struct value a, struct value b)
+	{
+	struct value r = Value_Number(0);
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = Value_AsNumber(a) + Value_AsNumber(b);
+	else if (t == T_DECIMAL)
+		{
+		r.vtype = T_DECIMAL;
+		r.fval = as_double(a) + as_double(b);
+		}
+	else
+		diagnose(DIAG_ERROR, DBG_VALUE, "vsub", 0, 0,
+		         "cannot add these types");
+	return r;
+	}
+
 struct value Value_Sub(struct value a, struct value b)
 	{
 	struct value r = Value_Number(0);
@@ -399,5 +431,116 @@ struct value Value_Sub(struct value a, struct value b)
 	else
 		diagnose(DIAG_ERROR, DBG_VALUE, "vsub", 0, 0,
 		         "cannot subtract these types");
+	return r;
+	}
+
+struct value Value_Times(struct value a, struct value b)
+	{
+	struct value r = Value_Number(0);
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = Value_AsNumber(a) * Value_AsNumber(b);
+	else if (t == T_DECIMAL)
+		{
+		r.vtype = T_DECIMAL;
+		r.fval = as_double(a) * as_double(b);
+		}
+	else
+		diagnose(DIAG_ERROR, DBG_VALUE, "vtim", 0, 0,
+		         "cannot multiply these types");
+	return r;
+	}
+
+struct value Value_Over(struct value a, struct value b)
+	{
+	struct value r = Value_Number(0);
+	enum vtype t = result_type(a, b);
+	if(Value_Equal(b, Value_Number(0)))
+		{
+		r = Value_Empty();
+		diagnose(DIAG_ERROR,DBG_USER,"vover",0,0,"divide by zero");
+		}
+	else
+		{
+		if (t == T_NUMBER)
+			r.ival = Value_AsNumber(a) / Value_AsNumber(b);
+		else if (t == T_DECIMAL)
+			{
+			r.vtype = T_DECIMAL;
+			r.fval = as_double(a) / as_double(b);
+			}
+		else
+			diagnose(DIAG_ERROR, DBG_VALUE, "vover", 0, 0,
+					 "cannot divide these types");
+		}			
+	return r;
+	}
+
+
+struct value Value_Less(struct value a, struct value b)
+	{
+	struct value r = {.vtype = T_BOOL, .ival =0 };
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = (Value_AsNumber(a) < Value_AsNumber(b));
+	else if (t == T_DECIMAL)
+		r.ival = (as_double(a) < as_double(b));
+	else if (Value_Type(a) == T_WORD && Value_Type(b) == T_WORD)
+		r.ival = (mstring_cmp(a.mval, b.mval) < 0);
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "vlt", 0, 0,
+		         "cannot compare these types");
+		 }
+	r.ival = (r.ival == 0?0:1); /* clean up after any sloppy comparators */
+	return r;
+	}
+
+
+struct value Value_Unequal(struct value a, struct value b)
+	{
+	struct value r;
+	if (Value_Equal(a,b)) 
+		r = Value_False();
+	else
+		r = Value_True();
+	return(r);
+	}
+
+struct value Value_AtMost(struct value a, struct value b)
+	{
+	struct value r = {.vtype = T_BOOL, .ival =0 };
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = (Value_AsNumber(a) <= Value_AsNumber(b));
+	else if (t == T_DECIMAL)
+		r.ival = (as_double(a) <= as_double(b));
+	else if (Value_Type(a) == T_WORD && Value_Type(b) == T_WORD)
+		r.ival = (mstring_cmp(a.mval, b.mval) <= 0);
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "vam", 0, 0,
+		         "cannot compare these types");
+		 }
+	r.ival = (r.ival == 0?0:1); /* clean up after any sloppy comparators */
+	return r;
+	}
+
+struct value Value_AtLeast(struct value a, struct value b)
+	{
+	struct value r = {.vtype = T_BOOL, .ival =0 };
+	enum vtype t = result_type(a, b);
+	if (t == T_NUMBER)
+		r.ival = (Value_AsNumber(a) >= Value_AsNumber(b));
+	else if (t == T_DECIMAL)
+		r.ival = (as_double(a) >= as_double(b));
+	else if (Value_Type(a) == T_WORD && Value_Type(b) == T_WORD)
+		r.ival = (mstring_cmp(a.mval, b.mval) >= 0);
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "val", 0, 0,
+		         "cannot compare these types");
+		 }
+	r.ival = (r.ival == 0?0:1); /* clean up after any sloppy comparators */
 	return r;
 	}
