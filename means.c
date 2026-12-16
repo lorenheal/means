@@ -26,6 +26,7 @@ unsigned int debug_mask = 0;
 extern struct scope *defining_scope;
 char *Compile_Prefix = "m_";
 
+
 static const Option OptTable[] =
 	{
 		{ "W", "",             "suppress multi-return warning" },
@@ -51,12 +52,12 @@ static const Option OptTable[] =
 
 int main(int argc, char *argv[])
 	{
-	int emitting = 0;
 	char *lang = "c";
 	char *optstring = buildOptString(OptTable);
 	char *outfile = NULL;
 	char *prefix = NULL;
 	int opt;
+	int emit = 0;
 
 	diagnose(DIAG_DEBUG, DBG_EXEC,"m", 0, 0,
 	         "ST_CALL=%d ST_RETURN=%d ST_BLOCK=%d\n",
@@ -92,7 +93,7 @@ int main(int argc, char *argv[])
 			case 'h':
 				nhelp(argv[0], OptTable);
 				return 0;
-			case 'e': emitting = 1; lang = optarg; /* just C for now */
+			case 'e': emit = 1; set_emitting(emit); lang = optarg; /* just C for now */
 				break;
 			default:
 				nhelp(argv[0], OptTable);
@@ -132,7 +133,7 @@ int main(int argc, char *argv[])
 		return 1;
 	struct stmt *top = cur_head;   /* or whatever holds the top-level list */
 	
-	if(emitting && lang && (*lang == 'c'))
+	if(emit && lang && (*lang == 'c'))
 		emitc(stdout, cur_head, global_scope);
 	else
 		exec_stmts(cur_head, global_scope);

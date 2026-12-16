@@ -94,7 +94,7 @@ void getopthelp(char *optstring);
 void diagnose(enum severity sev, unsigned area, const char *where, int line, int col, const char *fmt, ...);
 unsigned int setdebug(const char *options);
 
-
+void set_emitting(int on);
 
 void debug_usage(void);
 

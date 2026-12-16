@@ -38,8 +38,8 @@ TO double THE n is 0 MEANS to return the n times 2.
  #
  # once more, but with a block
  #
-TO redouble THE n is 0.0 MEANS to do return the n times 2. done.
-TO redouble THE n is 0 MEANS to do return the n times 2.0 . done.
+TO redouble THE n is 0.0 MEANS to do return the n times 2.0. done.
+TO redouble THE n is 0 MEANS to do return the n times 2 . done.
 
 the x is 7.
 print the x.
@@ -49,6 +49,12 @@ print the y.
 #14
 print double the y.
 #28
-the bb is ".." and redouble the y.
+the aa is "redouble 7:" and redouble 7 .
+print the aa.
+#redouble 7: 14
+the bb is "redouble (2x7):" and redouble the y.
 print the bb.
-#.. 28
+#redouble (2x14): 14
+the cc is "redouble 4.3:" and redouble 4.3 .
+print the cc.
+#redouble 4.3:  8.6

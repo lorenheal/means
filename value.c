@@ -35,7 +35,8 @@ struct value Value_True(void) /* def */
 
 struct value Value_False(void) /* def */
 	{	
-	struct value ret = Value_True();
+	struct value ret = Value_Empty();
+	ret.vtype = T_BOOL; 
 	ret.ival = 0;
 	return(ret);
 	}
@@ -383,7 +384,7 @@ double as_double(struct value v)
 
 struct value Value_Greater(struct value a, struct value b)
 	{
-	struct value r = {.vtype = T_BOOL, .ival =0 };
+	struct value r = Value_False();
 	enum vtype t = result_type(a, b);
 	if (t == T_NUMBER)
 		r.ival = (Value_AsNumber(a) > Value_AsNumber(b));
@@ -479,7 +480,7 @@ struct value Value_Over(struct value a, struct value b)
 
 struct value Value_Less(struct value a, struct value b)
 	{
-	struct value r = {.vtype = T_BOOL, .ival =0 };
+	struct value r = Value_False();
 	enum vtype t = result_type(a, b);
 	if (t == T_NUMBER)
 		r.ival = (Value_AsNumber(a) < Value_AsNumber(b));
@@ -497,6 +498,16 @@ struct value Value_Less(struct value a, struct value b)
 	}
 
 
+struct value Emit_Value_Equal(struct value a, struct value b)
+	{
+	struct value r;
+	if (Value_Equal(a,b)) 
+		r = Value_True();
+	else
+		r = Value_False();
+	return(r);
+	}
+
 struct value Value_Unequal(struct value a, struct value b)
 	{
 	struct value r;
@@ -509,7 +520,7 @@ struct value Value_Unequal(struct value a, struct value b)
 
 struct value Value_AtMost(struct value a, struct value b)
 	{
-	struct value r = {.vtype = T_BOOL, .ival =0 };
+	struct value r = Value_False();
 	enum vtype t = result_type(a, b);
 	if (t == T_NUMBER)
 		r.ival = (Value_AsNumber(a) <= Value_AsNumber(b));
@@ -528,7 +539,7 @@ struct value Value_AtMost(struct value a, struct value b)
 
 struct value Value_AtLeast(struct value a, struct value b)
 	{
-	struct value r = {.vtype = T_BOOL, .ival =0 };
+	struct value r = Value_False();
 	enum vtype t = result_type(a, b);
 	if (t == T_NUMBER)
 		r.ival = (Value_AsNumber(a) >= Value_AsNumber(b));
@@ -543,4 +554,46 @@ struct value Value_AtLeast(struct value a, struct value b)
 		 }
 	r.ival = (r.ival == 0?0:1); /* clean up after any sloppy comparators */
 	return r;
+	}
+
+struct value Value_Xor(struct value a, struct value b)
+	{
+	struct value ret = Value_True();
+	enum vtype t = result_type(a, b);
+	if (t == T_BOOL)
+		ret.ival = (Value_AsBool(a) ^  Value_AsBool(b));
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
+		         "cannot compare these types");
+		}
+	return(ret);
+	}
+
+struct value Value_And(struct value a, struct value b)
+	{
+	struct value ret = Value_True();
+	enum vtype t = result_type(a, b);
+	if (t == T_BOOL)
+		ret.ival = (Value_AsBool(a) &&  Value_AsBool(b));
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
+		         "cannot compare these types");
+		}
+	return(ret);
+	}
+
+struct value Value_Or(struct value a, struct value b)
+	{
+	struct value ret = Value_True();
+	enum vtype t = result_type(a, b);
+	if (t == T_BOOL)
+		ret.ival = (Value_AsBool(a) || Value_AsBool(b));
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
+		         "cannot compare these types");
+		 }
+	return(ret);
 	}

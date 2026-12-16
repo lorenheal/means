@@ -96,6 +96,8 @@ struct value Value_Sub(struct value a, struct value b);
 struct value Value_Plus(struct value a, struct value b);
 struct value Value_Times(struct value a, struct value b);
 struct value Value_Over(struct value a, struct value b);
-struct value Value_Over(struct value a, struct value b);
+struct value Value_Xor(struct value a, struct value b);
+struct value Value_Or(struct value a, struct value b);
+struct value Value_And(struct value a, struct value b);
 
 #endif /* VALUE_H */

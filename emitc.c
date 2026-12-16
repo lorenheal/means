@@ -48,9 +48,10 @@ emitc(FILE *outf, struct stmt *stmts, struct scope *scope) /* def */
 	global_funcdefs = mstring_new("","emitc");
 	struct mstring *statements = emit_stmts(stmts, scope); /* appends to declares & funcdefs */
 	
-	d_fprintf(0,outf,"#include <stdio.h>\n");
 	d_fprintf(0,outf,"#include \"value.h\"\n");
 	d_fprintf(0,outf,"#include \"e_builtins.h\"\n");
+	d_fprintf(0,outf,"#include <stdio.h>\n");
+	d_fprintf(0,outf,"#include <stdbool.h>\n");
 	d_fprintf(0,outf,"\n");
 	d_fprintf(0,outf,"int debug_mask = 0;\n");
 	d_fprintf(0,outf,"\n");
@@ -77,11 +78,8 @@ struct mstring *emit_call(struct callable *c,
 	/* vararg builtins expect a leading argc */
 	if (callable_is_vararg(c) || callable_is_rest(c))
 		{
-		int n = 0;
-		for (struct argnode *a = args; a; a = a->next) n++;
-		char buf[16];
-		snprintf(buf, sizeof buf, "%d", n);
-		mstring_append(buf, ret);
+		int n = arglist_length(args);
+		mstring_append_fmt("%d", ret, n);
 		if (args) mstring_append(", ", ret);
 		}
 	/* ordinary arguments */
@@ -138,15 +136,11 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 						}
 					else
 						{
-						char buf[32];
 						/* several values: wrap them so C sees one struct value */
 						t = emit_arglist(args, scope);
 						mstring_append("return m_list(", ret);
-						/* count the args for the first parameter */
-						int n = 0;
-						for (struct argnode *a = args; a; a = a->next) n++;
-						snprintf(buf, sizeof(buf), "%d, ", n);
-						mstring_append(buf, ret);
+						int n = arglist_length(args);
+						mstring_append_fmt("%d, ", ret, n);
 						mstring_append(mstring_cstr(t), ret);
 						mstring_append(");\n", ret);
 						}
@@ -174,9 +168,7 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 					break;
 				default:
 					{
-					char buf[32];
-					snprintf(buf, sizeof(buf), "/* line: %d */\n", s->line);
-					mstring_append(buf,ret);
+					mstring_append_fmt("/* line: %d */\n",ret, s->line); 
 					}
 				break;
 				}
@@ -405,12 +397,12 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			case MINUS:        fn = "Value_Sub"; break;
 			case TIMES:        fn = "Value_Times"; break;
 			case OVER:         fn = "Value_Over"; break;
-			case LOGICAL_AND : fn = "Value_LAnd" ; break;
-			case LOGICAL_OR : fn = "Value_LOR" ; break;
-			case EXCLUSIVE_OR: fn = "Value_XOR" ; break;
-			case UNEQUAL_TO: fn = "Value_Unequal" ; break;
-			case AT_LEAST : fn = "Value_AtLeast" ; break;
-			case AT_MOST: fn = "Value_AtMost" ; break;
+			case LOGICAL_AND:  fn = "Value_And" ; break;
+			case LOGICAL_OR:   fn = "Value_Or" ; break;
+			case EXCLUSIVE_OR: fn = "Value_Xor" ; break;
+			case UNEQUAL_TO:   fn = "Value_Unequal" ; break;
+			case AT_LEAST:     fn = "Value_AtLeast" ; break;
+			case AT_MOST:      fn = "Value_AtMost" ; break;
 			default:           fn = "Value_Unknown"; 
 				break;
 			}
@@ -428,12 +420,12 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			return ret;
 			}
 		case EV_NUM:
-			{
-			char buf[64];
-			snprintf(buf, sizeof buf, "Value_Number(%ld)", e->val.ival);
-			ret = mstring_new(buf, "ee-num");
-			}
-		break;
+			ret = mstring_new("", "ee-num");
+			if (e->val.vtype == T_DECIMAL)
+				mstring_append_fmt("Value_Decimal(%g)", ret, e->val.fval);
+			else
+				mstring_append_fmt("Value_Number(%ld)", ret, e->val.ival);
+			break;
 		case EV_WORD:
 			{
 			ret = mstring_new("Value_Word(\"", "ee-word");
@@ -447,11 +439,9 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			break;
 		case EV_LIST:
 			{
-			int argc = 0;
-			char buf[32];
-			argc = arglist_length(e->args);
-			snprintf(buf, sizeof buf, "%slist(%d",Compile_Prefix, argc);
-			ret = mstring_new(buf, "ee-list");
+			int argc = arglist_length(e->args);
+			ret = mstring_new("", "ee-list");
+			mstring_append_fmt("%slist(%d", ret, Compile_Prefix, argc );
 			for (struct argnode *a = e->args; a; a = argnode_next(a))
 				{
 				mstring_append(", ", ret);

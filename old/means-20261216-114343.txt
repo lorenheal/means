@@ -1,0 +1,1 @@
+functions working. comparisons working. logics not quite yet.
