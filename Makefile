@@ -8,7 +8,7 @@ GEN     = means.tab.c means.tab.h means.lex.c
 
 # hand-written sources
 SRCS    =  ast.c builtins.c call.c emitc.c e_builtins.c exec.c func.c help.c means.c meanslist.c \
-			mstring.c params.c symlist.c symtab.c value.c
+			mstring.c params.c symlist.c symtab.c value.c comments.c
 OBJS    = means.tab.o means.lex.o $(SRCS:.c=.o)
 
 TARGET  = means

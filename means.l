@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "symtab.h"
+#include "comments.h"
 #include "means.tab.h"
 
 /*
@@ -71,7 +72,7 @@ static int is_conjunction(const char *word)
 "true"             { yylval.ival = 1; RETURN( BOOLVAL); }
 "false"            { yylval.ival = 0; RETURN( BOOLVAL); }
 "."                { RETURN( DOT); }
-"#".*              { } 
+"#".*              { comment_push(yylineno, yytext); }  /* no return value to grammar */
 "-"[0-9]+        { yylval.ival = atoi(yytext); return NUMBER; }
 [0-9]+"."[0-9]+    { yylval.fval = (float)atof(yytext); RETURN( DECIMAL); }
 [0-9]+             { yylval.ival = atoi(yytext); RETURN( NUMBER); }

@@ -1,33 +1,9 @@
 #!/bin/bash
-MEANSDIR=~/src/means
-TESTDIR=${MEANSDIR}/tests
-OUTDIR=${MEANSDIR}/output
-rm -rf "$OUTDIR"
-mkdir -p "$OUTDIR"
-flags="-e c"
-for tst in ${TESTDIR}/*.m; do
+for tst in tests/*.m; do
 	expected="${tst%.m}.expected"
 	grep "^#" $tst | sed 's/^#//' > $expected 
 	if [ -f ${expected} ] ; then
-		if [ -f ${tst} ]; then
-			name=$(basename "${tst%.m}")          # just "simple", not "tests/simple"
-			cfile=${OUTDIR}/${name}.c
-			bin=${OUTDIR}/${name}.bin
-			actual= $( if ! ${MEANSDIR}/means $flags -f "$tst" 2>&1  > "$cfile" ; then
-				echo $tst means compile failed.
-			fi
-			if ! cc -I"$MEANSDIR" -o "$bin" \
-				"$MEANSDIR"/value.o \
-				"$MEANSDIR"/mstring.o \
-				"$MEANSDIR"/e_builtins.o \
-				"$MEANSDIR"/meanslist.o \
-				"$MEANSDIR"/help.o \
-				"$cfile"; then
-				echo "C compile errors"
-				cat "$cfile"
-			fi
-			"$bin" 2>&1) 
-		fi
+		actual=$(./means -f "$tst" 2>&1)
 		if [ "$actual" == "$(cat "$expected")" ]; then
 			echo "PASS: $tst"
 		else
@@ -35,7 +11,52 @@ for tst in ${TESTDIR}/*.m; do
 			diff <(echo "$actual") "$expected"
 		fi
 	fi
-	rm -f $bin $expected
+	rm -f $expected
 done
+#!/bin/bash
+MEANSDIR=~/src/means
+TESTDIR=${MEANSDIR}/tests
+OUTDIR=${MEANSDIR}/output
+mkdir -p "$OUTDIR"
 
+flags="-e c ${2}"
+tst=${1}
+if [ ! -f ${tst} ]; then
+    tst="${TESTDIR}/${1}.m"
+fi
+if [ -f ${tst} ]; then
+    name=$(basename "${tst%.m}")          # just "simple", not "tests/simple"
+    cfile=${OUTDIR}/${name}.c
+    bin=${OUTDIR}/${name}.bin
+    expected=${OUTDIR}/${name}.expected
 
+    {
+    grep "^#" "$tst" | sed 's/^#//' > "$expected"
+    cat "$tst"
+    echo "=== EXPECTED ==="
+    cat "$expected"
+    echo "=== ACTUAL ==="
+
+    if ! ${MEANSDIR}/means $flags -f "$tst" 2>&1  > "$cfile" ; then
+		cat $cfile
+        exit 1
+    fi
+
+    if ! cc -I"$MEANSDIR" -o "$bin" \
+        "$MEANSDIR"/value.o \
+        "$MEANSDIR"/mstring.o \
+        "$MEANSDIR"/e_builtins.o \
+        "$MEANSDIR"/meanslist.o \
+        "$MEANSDIR"/help.o \
+        "$cfile"; then
+        echo "compile failed"
+        cat "$cfile"
+        exit 1
+    fi
+
+    "$bin" 2>&1
+    } 2>&1 | xcat
+
+    # leave the .c and .bin so you can inspect them
+    rm -f "$expected"
+fi

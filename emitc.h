@@ -11,7 +11,7 @@
 
 void d_fprintf(int depth, FILE *stream,  const char *format, ...); 
 
-void emitc(FILE *outf, struct stmt *s, struct scope *scope);
+char * emitc( struct stmt *s, struct scope *scope);
 struct mstring * emit_stmts(struct stmt *s, struct scope *scope);
 
 #endif /* EMITC_H */

@@ -6,6 +6,8 @@
 #include "e_builtins.h"
 #include "builtins.h"
 #include "call.h"
+#include "comments.h"
+#include <limits.h>
 #include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -38,31 +40,38 @@ void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
 	va_end(args);
 	}
 
-struct mstring *global_declares;
-struct mstring *global_funcdefs;
+struct mstring *global_declares; /* init/free by emitc */
+struct mstring *global_funcdefs; /* init/free by emitc */
 
-void
-emitc(FILE *outf, struct stmt *stmts, struct scope *scope) /* def */
+char *
+emitc(struct stmt *stmts, struct scope *scope) /* def */
 	{
+	char *t;
+	struct mstring *ret = mstring_new("", "emitc");
+	struct mstring *comments = mstring_new("","emitc");
 	global_declares = mstring_new("","emitc");
 	global_funcdefs = mstring_new("","emitc");
 	struct mstring *statements = emit_stmts(stmts, scope); /* appends to declares & funcdefs */
-	
-	d_fprintf(0,outf,"#include \"value.h\"\n");
-	d_fprintf(0,outf,"#include \"e_builtins.h\"\n");
-	d_fprintf(0,outf,"#include <stdio.h>\n");
-	d_fprintf(0,outf,"#include <stdbool.h>\n");
-	d_fprintf(0,outf,"\n");
-	d_fprintf(0,outf,"int debug_mask = 0;\n");
-	d_fprintf(0,outf,"\n");
-	d_fprintf(0,outf,mstring_cstr(global_declares));
-	d_fprintf(0,outf,"int main(void)\n");
-	d_fprintf(0,outf,"{\n");
-	d_fprintf(0,outf, mstring_cstr(statements));
-	d_fprintf(0,outf,"return 0;\n");
-	d_fprintf(0,outf,"}\n");
-
-	d_fprintf(0,outf,mstring_cstr(global_funcdefs));
+	mstring_append_fmt("#include \"%s.h\"\n", ret, "value");
+	mstring_append_fmt("#include \"%s.h\"\n", ret, "e_builtins");
+	mstring_append_fmt("#include <%s.h>\n", ret, "stdio");
+	mstring_append_fmt("#include <%s.h>\n", ret, "stdbool");
+	mstring_append("int debug_mask = 0;\n", ret);
+	mstring_append(mstring_cstr(global_declares), ret);
+	mstring_append_fmt("int main(%s)\n", ret, "void");
+	mstring_append("{\n", ret);
+	mstring_append( mstring_cstr(statements), ret);
+	mstring_append_fmt("return %d;\n}\n\n", ret, error_count);
+	mstring_append(mstring_cstr(global_funcdefs), ret);
+	comment_flush_all(comments);
+	mstring_append(mstring_cstr(comments), ret);
+	mstring_free(comments, "emitc");
+	mstring_free(global_funcdefs, "emitc");
+	mstring_free(global_declares, "emitc");
+	mstring_free(statements, "emitc");
+	t = strdup(mstring_cstr(ret));
+	mstring_free(ret,"emitc");
+	return(t);
 	}
 
 struct mstring *emit_call(struct callable *c,
@@ -179,40 +188,52 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 	return(ret);
 	}
 
+
+
 static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *scope)
 	{
-	struct sym *sym = sym_find_in_scope(s->name, scope);   /* current scope only */
+	struct sym *sym = sym_find_in_scope(s->name, scope);
 	struct mstring *ret;
-	if (sym && sym_is_allocated(sym))
+	/* already allocated in this scope and marked constant → refuse */
+	if (sym && sym_is_allocated(sym) && Value_IsConstant(&sym->val))
 		{
-		/* already a local in this C block — plain assignment */
-		ret = mstring_new("", "emsa");
+		diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0,
+		         "cannot assign to constant '%s'", s->name);
+		ret = mstring_new("/* rejected assignment to constant */\n", "emsa");
+		}
+	else if (sym && sym_is_allocated(sym))
+		{
+		ret = mstring_new("", "emsa");          /* plain assignment */
 		}
 	else
 		{
-		/* new local (or previously inserted but not yet allocated) */
 		if (!sym)
 			{
-			scope_insert(s->name, scope);          /* scope owns it */
+			scope_insert(s->name, scope);
 			sym = sym_find_in_scope(s->name, scope);
 			}
-		ret = mstring_new("struct value ", "emsa");
+		/* const on first declaration if this statement is constant */
+		ret = mstring_new(stmt_is_const(s) ? "const struct value " : "struct value ", "emsa");
 		sym_mark_allocated(sym, 1);
+		if (stmt_is_const(s))
+			{
+			struct value v = Value_Empty();
+			Value_Set_Constant(&v);
+			sym->val = v;
+			}
 		}
 	mstring_append(s->name, ret);
 	mstring_append(" = ", ret);
 	struct mstring *rhs = emit_expr(s->expr, scope);
 	if (rhs && sym)
-    sym_set_vtype(etype_vtype(s->expr, scope), sym);
+		sym_set_vtype(etype_vtype(s->expr, scope), sym);
 	if (rhs)
 		{
 		mstring_append(mstring_cstr(rhs), ret);
 		mstring_free(rhs, "emsa");
 		}
 	else
-		{
 		mstring_append("Value_Empty()", ret);
-		}
 	mstring_append(";\n", ret);
 	return ret;
 	}
@@ -426,6 +447,9 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			else
 				mstring_append_fmt("Value_Number(%ld)", ret, e->val.ival);
 			break;
+		case EV_BOOL:
+			ret =  mstring_new(e->val.ival ? "Value_True()" : "Value_False()", "ee-bool");
+			break;
 		case EV_WORD:
 			{
 			ret = mstring_new("Value_Word(\"", "ee-word");
@@ -433,7 +457,7 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			mstring_append(mstring_cstr(e->val.mval), ret);
 			mstring_append("\")", ret);
 			}
-		break;
+			break;
 		case EV_VAR:
 			ret = mstring_new(e->name, "ee-var");
 			break;
@@ -481,3 +505,4 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 		}
 	return ret;
 	}
+

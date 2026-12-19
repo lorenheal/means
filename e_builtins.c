@@ -13,12 +13,17 @@
 
 struct value m_print(int argc, ...)
 {
-    va_list ap;
+	int printed;
+	va_list ap;
     va_start(ap, argc);
+	printed = 0;
     for (int i = 0; i < argc; i++) {
-        if (i) fputc(' ', stdout);
         struct value v = va_arg(ap, struct value);
+		if (v.vtype == T_LIST && list_length(v.lval) == 0)
+            continue;
+        if (printed) putchar(' ');
         Value_Print(&v);
+		printed = 1;
     }
     va_end(ap);
     fputc('\n', stdout);

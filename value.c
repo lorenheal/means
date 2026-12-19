@@ -558,42 +558,15 @@ struct value Value_AtLeast(struct value a, struct value b)
 
 struct value Value_Xor(struct value a, struct value b)
 	{
-	struct value ret = Value_True();
-	enum vtype t = result_type(a, b);
-	if (t == T_BOOL)
-		ret.ival = (Value_AsBool(a) ^  Value_AsBool(b));
-	else
-		{
-		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
-		         "cannot compare these types");
-		}
-	return(ret);
+	return Value_Bool(Value_IsTrue(a) != Value_IsTrue(b));
 	}
 
 struct value Value_And(struct value a, struct value b)
 	{
-	struct value ret = Value_True();
-	enum vtype t = result_type(a, b);
-	if (t == T_BOOL)
-		ret.ival = (Value_AsBool(a) &&  Value_AsBool(b));
-	else
-		{
-		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
-		         "cannot compare these types");
-		}
-	return(ret);
+	return Value_Bool(Value_IsTrue(a) && Value_IsTrue(b));
 	}
 
 struct value Value_Or(struct value a, struct value b)
 	{
-	struct value ret = Value_True();
-	enum vtype t = result_type(a, b);
-	if (t == T_BOOL)
-		ret.ival = (Value_AsBool(a) || Value_AsBool(b));
-	else
-		{
-		diagnose(DIAG_ERROR, DBG_VALUE, "vgt", 0, 0,
-		         "cannot compare these types");
-		 }
-	return(ret);
+	return Value_Bool(Value_IsTrue(a) || Value_IsTrue(b));
 	}

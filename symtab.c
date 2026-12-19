@@ -219,7 +219,7 @@ sym_set_value(const char *name, struct value v, struct scope *scope) /* def */
 	if (s && Value_IsConstant(&(s->val)))
 		{
 		diagnose(DIAG_ERROR, DBG_SYMTAB, "ssv", 0, 0,
-		       "cannot assign to constant '%s'\n", name);
+		       "cannot assign to constant '%s'", name);
 		}
 	else
 		{

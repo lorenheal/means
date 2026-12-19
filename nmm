@@ -1,0 +1,49 @@
+#!/bin/bash
+# usage: means-one [-c][-r] file.m   (or just the basename)
+# -c compile the .m, -r reccompile the -c (and compare the .m expected)
+MEANSDIR=~/src/means
+TESTDIR=${MEANSDIR}/tests
+OUTDIR=${MEANSDIR}/output
+mkdir -p "$OUTDIR"
+
+mode=interpret
+[[ $1 == -c ]] && { mode=compile; shift; }
+[[ $1 == -r ]] && { mode=recompile; shift; }
+
+tst=$1
+[[ ! -f $tst ]] && tst="${TESTDIR}/${1}.m"
+[[ ! -f $tst ]] && { echo "not found: $1"; exit 1; }
+
+name=$(basename "${tst%.m}")
+expected=${OUTDIR}/${name}.expected
+cfile=${OUTDIR}/${name}.c
+bin=${OUTDIR}/${name}.bin
+grep "^#" "$tst" | sed 's/^#//' > "$expected"
+
+{
+    cat "$tst"
+    echo "=== EXPECTED ==="
+    cat "$expected"
+    echo "=== ACTUAL ==="
+
+    if [[ $mode == interpret ]]; then
+        ${MEANSDIR}/means -f "$tst" 2>&1
+    else if [[ $mode == compile ]]; then
+        rm -f "$cfile" "$bin"
+        ${MEANSDIR}/means -e c -f "$tst" -o "$cfile" 2>&1
+	fi
+    if [[ $mode == recompile || $mode == recompile ]]; then
+        if [[ -f $cfile ]]; then
+            if cc -I"$MEANSDIR" -o "$bin" \
+                "$MEANSDIR"/value.o "$MEANSDIR"/mstring.o \
+                "$MEANSDIR"/e_builtins.o "$MEANSDIR"/meanslist.o \
+                "$MEANSDIR"/help.o "$cfile" 2>&1; then
+                "$bin" 2>&1
+            else
+                echo "compile failed"
+            fi
+        fi
+    fi
+} 2>&1 | xcat
+
+rm -f "$expected"

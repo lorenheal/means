@@ -1,15 +1,47 @@
 #!/bin/bash
-for tst in tests/*.m; do
-	expected="${tst%.m}.expected"
-	grep "^#" $tst | sed 's/^#//' > $expected 
-	if [ -f ${expected} ] ; then
-		actual=$(./means -f "$tst" 2>&1)
-		if [ "$actual" == "$(cat "$expected")" ]; then
-			echo "PASS: $tst"
-		else
-			echo "FAIL: $tst"
-			diff <(echo "$actual") "$expected"
-		fi
-	fi
-	rm -f $expected
+# usage: means-test [-c]   (-c = compile, default = interpret)
+MEANSDIR=~/src/means
+TESTDIR=${MEANSDIR}/tests
+OUTDIR=${MEANSDIR}/output
+mkdir -p "$OUTDIR"
+
+mode=interpret
+[[ $1 == -c ]] && mode=compile
+
+fail=0
+for tst in "$TESTDIR"/*.m; do
+    name=$(basename "${tst%.m}")
+    expected=${OUTDIR}/${name}.expected
+    grep "^#" "$tst" | sed 's/^#//' > "$expected"
+
+    if [[ $mode == interpret ]]; then
+        actual=$(${MEANSDIR}/means -f "$tst" 2>&1)
+    else
+        cfile=${OUTDIR}/${name}.c
+        bin=${OUTDIR}/${name}.bin
+        if ! ${MEANSDIR}/means -e c -f "$tst" > "$cfile" 2>&1; then
+            echo "FAIL (parse): $name"
+            ((fail++))
+            continue
+        fi
+        if ! cc -I"$MEANSDIR" -o "$bin" \
+            "$MEANSDIR"/value.o "$MEANSDIR"/mstring.o \
+            "$MEANSDIR"/e_builtins.o "$MEANSDIR"/meanslist.o \
+            "$MEANSDIR"/help.o "$cfile" 2>/dev/null; then
+            echo "FAIL (compile): $name"
+            ((fail++))
+            continue
+        fi
+        actual=$("$bin" 2>&1)
+    fi
+
+    if [[ "$actual" == "$(cat "$expected")" ]]; then
+        echo "PASS: $name"
+    else
+        echo "FAIL: $name"
+        diff -u "$expected" <(echo "$actual")
+        ((fail++))
+    fi
+    rm -f "$expected"
 done
+exit $fail

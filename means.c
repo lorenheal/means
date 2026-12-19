@@ -8,6 +8,7 @@
 #include "means.tab.h"
 #include "help.h"
 
+#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +53,7 @@ static const Option OptTable[] =
 
 int main(int argc, char *argv[])
 	{
+	FILE *outf = stdout;
 	char *lang = "c";
 	char *optstring = buildOptString(OptTable);
 	char *outfile = NULL;
@@ -103,11 +105,11 @@ int main(int argc, char *argv[])
 
 	if (outfile)
 		{
-		if (freopen(outfile, "w", stdout) == NULL)
+		if ((access(outfile, F_OK) == 0) && (access(outfile, W_OK) != 0))
 			{
-			diagnose(DIAG_ERROR, DBG_STDIO,"m", 0, 0,
-			         "cannot open output %s", outfile);
-			return 1;
+			diagnose(DIAG_FATAL, DBG_STDIO,"main", 0, 0,
+			         "no write access to %s", outfile);
+			 /* exits */
 			}
 		}
 
@@ -134,7 +136,16 @@ int main(int argc, char *argv[])
 	struct stmt *top = cur_head;   /* or whatever holds the top-level list */
 	
 	if(emit && lang && (*lang == 'c'))
-		emitc(stdout, cur_head, global_scope);
+		{
+		char *compiler_output = emitc(cur_head, global_scope);
+		if(compiler_output)
+			{
+			outf = fopen(outfile, "w"); 
+			if(outf) fwrite(compiler_output, strlen(compiler_output), 1,  outf );
+			fclose(outf);
+			free(compiler_output);
+			}
+		}
 	else
 		exec_stmts(cur_head, global_scope);
 

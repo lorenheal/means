@@ -6,7 +6,7 @@ print the count and "sugar".
 if the count is greater than 3 then print "big".
 #big
  #error here
-	#if the count less than 3 then do print "small". done else print "not small".
+	#if the count is less than 3 then do print "small". done else print "not small".
 while the count is less than 10 do
    the count is the count plus 1.
 done

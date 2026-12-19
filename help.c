@@ -16,9 +16,15 @@ unsigned int error_count = 0;
 static int emitting = 0;
 
 void set_emitting(int on)
-{
+	{
 	emitting = on;
-}
+	}
+
+int are_emitting()
+	{
+	return (emitting);
+	}
+
 
 /*
 * OptString is the list of getopt(3) options.
@@ -214,7 +220,7 @@ static const char *area_letters(unsigned area, char *buf, int n)
 /* enum severity { DIAG_FATAL, DIAG_ERROR, DIAG_WARNING, DIAG_DEBUG};*/
 /* diagnose may read members directly; it must not fail */
 
-void diagnose(enum severity sev, unsigned area, const char *where,
+void diagnose(enum severity sev, unsigned area, const char *where,  /* def */
               int line, int col, const char *fmt, ...)
 	{
 	(void)col;
@@ -247,15 +253,14 @@ void diagnose(enum severity sev, unsigned area, const char *where,
 	if (should_print && fmt)
 		{
 		area_letters(area, letters, sizeof letters);
-		fprintf(out, " %s", emitting?"/*":"");
-		fprintf(out, "[%s:%s]", where ? where : "?", letters);
+		fprintf(out, "%s", are_emitting()?"/*":"");
+		fprintf(out, "[%s:%s] ", where ? where : "?", letters);
 		if (line > 0)
 			fprintf(out, "line %d: ", line);
 		va_list ap;
 		va_start(ap, fmt);
 		vfprintf(out, fmt, ap);
-		fprintf(out, "%s ", emitting?"*/":"");
-			
+		fprintf(out, "%s\n", are_emitting()?"*/":"");
 		va_end(ap);
 		}
 	if (should_count)

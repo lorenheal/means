@@ -12,10 +12,7 @@ done.
 
 subfunction.
 #[ssv:s] cannot assign to constant 'e'
-#
 #2.71828
 #3.14286
 The pi is 3.
 #[ssv:s] cannot assign to constant 'pi'
-#
-

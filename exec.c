@@ -314,6 +314,8 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				Value_Free(v, "ST_ASSIGN");
 				break;
 				}
+			case ST_COMMENT: /* don't read the comment section! Emitters do that. */
+				break;
 			case ST_MEANS: /* already handled by grammar -> stmt_means -> func_define */
 				break;
 			case ST_CALL:

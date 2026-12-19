@@ -52,9 +52,9 @@ print double the y.
 the aa is "redouble 7:" and redouble 7 .
 print the aa.
 #redouble 7: 14
-the bb is "redouble (2x7):" and redouble the y.
+the bb is "redouble (2x14):" and redouble the y.
 print the bb.
-#redouble (2x14): 14
+#redouble (2x14): 28
 the cc is "redouble 4.3:" and redouble 4.3 .
 print the cc.
-#redouble 4.3:  8.6
+#redouble 4.3: 8.6

@@ -35,7 +35,7 @@ struct stmt *cur_head;
 
 %token <ival>  NUMBER BOOLVAL
 %token <fval>  DECIMAL
-%token <sval>  IDENT WORD
+%token <sval>  IDENT WORD 
 
 %destructor { free($$); } <sval>
 
@@ -44,15 +44,16 @@ struct stmt *cur_head;
 %token LOGICAL_AND LOGICAL_OR EXCLUSIVE_OR
 %token GREATER_THAN LESS_THAN EQUAL_TO UNEQUAL_TO AT_LEAST AT_MOST
 %token QUANTITY END CONSTANT STAYS DOT
-%token EMPTY
+%token EMPTY 
 
 %type <eptr>   expr primary call_expr arg 
 %type <sptr>   statement assignment return_stmt if_stmt while_stmt call_stmt
-%type <stmtl>  statement_list block opt_statement_list
+%type <stmtl>  statement_list block opt_statement_list 
 %type <argl>   expr_list arglist 
 %type <pinfo>  paramlist param
 %type <sptr>   funcdef
 %type <ival>   const_or_not cmp_op
+/* %type <sval>   */
 
 %nonassoc THEN
 %nonassoc ELSE

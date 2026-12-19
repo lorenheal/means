@@ -31,6 +31,7 @@ enum stype
 	ST_WHILE,
 	ST_CALL,
 	ST_BLOCK,
+	ST_COMMENT, 
 	ST_UNDEF   /* error */
 	};
 
@@ -73,6 +74,7 @@ struct stmt *stmt_while(struct expr *cond, struct stmt *body);
 struct stmt *stmt_call(char *name, struct argnode *args);
 struct stmt *stmt_means(const char *name, struct param *params,
                      struct stmt *body, struct scope *lex);
+struct stmt *stmt_comment(char *name); /* text of the comment goes in the statement name field */
 
 struct argnode *pack_if_multi(struct argnode *args);
 
