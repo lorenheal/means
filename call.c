@@ -16,7 +16,7 @@ struct callable {
     struct callable *next;          / * overload chain if needed * /
 };
 */
-struct callable *callable_new(const char *name)
+struct callable *callable_new(const char *name) /* def */
 	{
 	struct callable *ret = NULL;
 	ret = calloc(1, sizeof(*ret));
@@ -38,7 +38,8 @@ struct callable *callable_new(const char *name)
 	return ret;
 	}
 
-void             callable_free(struct callable *c)
+void 
+callable_free(struct callable *c) /* def */
 	{
 	if(c)
 		{
@@ -50,28 +51,27 @@ void             callable_free(struct callable *c)
 
 
 /* field wrappers – use these instead of touching the struct */
-const char *callable_name(const struct callable *c)
+const char *callable_name(const struct callable *c) /* def */
 	{
 	return(c?c->name:NULL);
 	}
 
-int callable_param_count(const struct callable *c)
+int callable_param_count(const struct callable *c) /* def */
 	{
 	return(c?c->param_count:0);
 	}
 
-int callable_is_rest(const struct callable *c)
+int callable_is_rest(const struct callable *c) /* def */
 	{
 	return(c?c->is_rest:0);
 	}
 
-int callable_is_vararg(const struct callable *c)
+int callable_is_vararg(const struct callable *c) /* def */
 	{
 	return(c?c->is_vararg:0);
 	}
 
-void callable_set_builtin(struct callable *c,
-                          struct value (*fn)(struct value *, int, struct scope *))
+void callable_set_builtin(struct callable *c, struct value (*fn)(struct value *, int, struct scope *)) /* def */
 	{
 	if(c && fn)
 		{
@@ -90,7 +90,7 @@ void callable_set_builtin(struct callable *c,
 	}
 
 
-void callable_set_user(struct callable *c, struct func *f)
+void callable_set_user(struct callable *c, struct func *f) /* def */
 	{
 	if (c && f)
 		{
@@ -111,7 +111,7 @@ void callable_set_user(struct callable *c, struct func *f)
 
 /* helper: walk the param list against the arg expressions */
 static int
-params_match_args(const struct func *f, struct argnode *args, struct scope *scope)
+params_match_args(const struct func *f, struct argnode *args, struct scope *scope) /* def */
 	{
 	struct param *p;
 	struct argnode *a;
@@ -124,6 +124,8 @@ params_match_args(const struct func *f, struct argnode *args, struct scope *scop
 		for (p = f->params, a = args; p && a && ok; p = p->next, a = a->next)
 			{
 			got = etype_vtype(a->expr, scope);   
+			diagnose(DIAG_DEBUG, DBG_CALL, "pma", 0, 0, "param %s want=%d got=%d", 
+					p->name, p->vtype, got);
 			if (p->vtype != T_ANY && p->vtype != got)
 				ok = 0;
 			}
@@ -171,8 +173,11 @@ find_callable(const char *name, struct argnode *args, struct scope *scope)
 			}
 		else
 			{
+			   diagnose(DIAG_DEBUG, DBG_CALL, "fc", 0, 0,
+             "lookup failed for '%s'; chain:", name ? name : "(null)");
+			dump_chain(scope, 0);
 			diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0,
-			         "undefined function: %s", name);
+             "undefined function: %s", name);
 			}
 		}
 	return ret;

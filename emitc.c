@@ -177,7 +177,8 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope) /* def */
 					break;
 				default:
 					{
-					mstring_append_fmt("/* line: %d */\n",ret, s->line); 
+					diagnose(DIAG_FATAL, DBG_EMIT, "es-std", 0, 0, 
+							"/* Unknown statement line %d", s->line);
 					}
 				break;
 				}
@@ -255,13 +256,18 @@ static struct mstring *emit_mstring_stmt_means( struct stmt *s, struct scope *sc
 	{
 	struct mstring *ret = mstring_new("struct value " ,"emsm");
 	struct mstring *decl = mstring_new("struct value " ,"emsm");
-	if(scope) diagnose(DIAG_DEBUG, DBG_EMIT, "emsm", 
+	if(scope)
+		{
+		diagnose(DIAG_DEBUG, DBG_EMIT, "emsm", 
 		s->line, 0, "/* passed scope: %s %p */\n", scope->name, (void *) scope);
+		dump_chain(scope,0);
+		}
 	if(s && s->func && s->func->emit_name)
 		{
+		dump_chain(s->func->lexical_scope,0);
 		/* this block could use some refactoring */
 		struct func *f = s->func;
-		struct scope *body_scope = scope_new(f->emit_name, f->lexical_scope);
+		struct scope *body_scope = scope_new(f->emit_name, scope);
 		mstring_append(f->emit_name,ret); 
 		/**/
 		mstring_append(f->emit_name,decl); 
@@ -283,7 +289,12 @@ static struct mstring *emit_mstring_stmt_means( struct stmt *s, struct scope *sc
 		for (struct param *p = f->params; p; p = p->next) 
 			{
 			scope_insert(p->name, body_scope);
-			sym_mark_allocated(sym_find(p->name, body_scope), 1);
+			struct sym *s = sym_find(p->name, body_scope);
+			if (s) 
+				{
+				s->val.vtype = p->vtype;   
+				sym_mark_allocated(s, 1);
+				}
 			}
 		struct mstring *bs = emit_stmts(f->body, body_scope);  
 		if(bs)
@@ -413,6 +424,7 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			switch (e->op) {
 			case GREATER_THAN: fn = "Value_Greater"; break;
 			case LESS_THAN:    fn = "Value_Less"; break;
+			case STAYS:       
 			case EQUAL_TO:     fn = "Emit_Value_Equal"; break;
 			case PLUS:         fn = "Value_Plus"; break;
 			case MINUS:        fn = "Value_Sub"; break;
@@ -424,18 +436,17 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			case UNEQUAL_TO:   fn = "Value_Unequal" ; break;
 			case AT_LEAST:     fn = "Value_AtLeast" ; break;
 			case AT_MOST:      fn = "Value_AtMost" ; break;
-			default:           fn = "Value_Unknown"; 
+			default:           
+				diagnose(DIAG_FATAL, DBG_EMIT, "ee",0,0,"op unknown: %d", (int) e->op);
+				fn = "Value_Unknown";  /* never reached */
 				break;
 			}
-
 			struct mstring *ret = mstring_new(fn, "binop");
 			mstring_append("(", ret);
 			mstring_append(mstring_cstr(left),  ret);
 			mstring_append(", ", ret);
 			mstring_append(mstring_cstr(right), ret);
 			mstring_append(")", ret);
-
-
 			mstring_free(left,  "binop");
 			mstring_free(right, "binop");
 			return ret;
@@ -495,11 +506,13 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 				{
 				diagnose(DIAG_ERROR, DBG_EMIT, "ee", 0, 0,
 						 "undefined function: %s", e->name);
-				ret = mstring_new("0", "ee-badcall");
+				ret = mstring_new("Value_Number(0)", "ee-badcall");
 				}
 			break;
 			}
 		default:
+			diagnose(DIAG_FATAL, DBG_EMIT, "ee",0,0,"expr unknown: %d", (int) e->etype);
+
 			ret = mstring_new("/* unhandled expression */ Value_Empty()", "ee-def");
 			break;
 		}

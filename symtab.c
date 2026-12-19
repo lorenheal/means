@@ -30,13 +30,14 @@ void dump_chain(struct scope *s, int depth)
 	struct sym *sym;
 	for (; s; s = s->outer, depth++)
 		{
+		int n = 6;
 		fprintf(out, "%*s%s (%p)", depth * 2, "",
 		        s->name ? s->name : "?", (void *)s);
 		if (s->activation)
 			fprintf(out, "  act=%s (%p)",
 			        s->activation->name ? s->activation->name : "?",
 			        (void *)s->activation);
-		for(sym = s->syms; sym; sym=sym->next)
+		for(sym = s->syms; sym && n > 0; sym=sym->next,n--) /* just print n syms */
 			{
 			char buf[24];
 			fprintf(out, "%s", value_fmt(buf,24,sym_value(sym)));

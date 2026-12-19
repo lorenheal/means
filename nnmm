@@ -11,6 +11,7 @@ mode=interpret
 [[ $1 == -c ]] && { mode=compile; shift; }
 [[ $1 == -r ]] && { mode=recompile; shift; }
 tst=$1
+meansflags=${2:-''}
 [[ ! -f $tst ]] && tst="${TESTDIR}/${1}.m"
 [[ ! -f $tst ]] && { echo "not found: $1"; exit 1; }
 name=$(basename "${tst%.m}")
@@ -27,7 +28,7 @@ grep "^#" "$tst" | sed 's/^#//' > "$expected"
         "${MEANSDIR}/means" -f "$tst" 2>&1
     elif [[ $mode == compile ]]; then
         rm -f "$cfile"
-        "${MEANSDIR}/means" -e c -f "$tst" -o "$cfile" 2>&1
+        "${MEANSDIR}/means" -e c $meansflags -f "$tst" -o "$cfile" 2>&1
 	fi
     if [[ $mode != interpret ]]; then
         if [[ -f $cfile ]]; then
