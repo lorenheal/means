@@ -1,9 +1,12 @@
 #include "symtab.h"
 #include "help.h"
+#include "mstring.h"
 
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+
+extern char *Compile_Prefix;
 
 struct scope *global_scope = NULL;
 
@@ -19,20 +22,22 @@ scope_new(const char *name, struct scope *outer) /* def */
 		exit(1);
 		}
 	s->name = name ? strdup((char *) name): NULL;
+	s->emit_name = NULL;
+	s->emit_prefix = NULL;
 	s->outer = outer;
 	s->activation = NULL;
 	return s;
 	}
 
-void dump_chain(struct scope *s, int depth)
+void dump_chain(const char *where, struct scope *s, int depth)
 	{
 	FILE*out = stdout;
 	struct sym *sym;
 	for (; s; s = s->outer, depth++)
 		{
 		int n = 6;
-		fprintf(out, "%*s%s (%p)", depth * 2, "",
-		        s->name ? s->name : "?", (void *)s);
+		fprintf(out, "%s:%*s%s %s (%p)", where, depth * 2, "",
+		        s->name ? s->name : "?",  s->emit_name ? s->emit_name : "?", (void *)s);
 		if (s->activation)
 			fprintf(out, "  act=%s (%p)",
 			        s->activation->name ? s->activation->name : "?",
@@ -96,10 +101,45 @@ void scope_free(struct scope *s)
      *   fprintf(stderr, "\n");
 	 */
         free(s->name);
+        free(s->emit_name);
+        free(s->emit_prefix);
         sym_free(s->syms);
         free(s);
     }
 }
+
+static void accumulate(struct scope *s, struct mstring *acc)
+    {
+    if (!s) return;
+    accumulate(s->outer, acc);               /* walk to global first */
+    if (s->emit_name)
+        {                                    /* only function scopes contribute */
+        if (mstring_len(acc))
+            mstring_append("_", acc);
+        mstring_append(s->emit_name, acc);
+        }
+    }
+
+
+struct mstring *scope_emit_prefix(struct scope *s) /* def */ /* probably goes in symtab.c */
+{
+    if (!s->emit_prefix) {
+        struct mstring *t = full_emit_prefix(s);
+        s->emit_prefix = strdup((char *) mstring_cstr(t));
+        mstring_free(t, "sep");
+    }
+    return(mstring_new(s->emit_prefix,"sep")); /* caller frees fresh copy */
+}
+
+struct mstring *full_emit_prefix(struct scope *s)
+{
+    struct mstring *acc = mstring_new(Compile_Prefix, "fep");
+    /* start at the outer scope so the function’s own emit_name is omitted */
+    accumulate(s ? s->outer : NULL, acc);
+    mstring_append("_", acc);
+    return acc;
+}
+
 
 static struct sym *sym_new(void) /* def */
 	{

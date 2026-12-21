@@ -38,7 +38,7 @@ enum vtype func_result_type(struct func *f);
 
 const char *func_name(const struct func *f);
 
-char *mangle_name(const char *name, struct param *params);
+char *mangle_name(const char *name, struct param *params, struct scope *scope);
 
 
 void func_add_param(struct func *f, const char *name, struct value init);

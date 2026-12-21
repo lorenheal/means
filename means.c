@@ -25,7 +25,7 @@ extern struct stmt *cur_head;
 unsigned int debug_mask = 0;
 
 extern struct scope *defining_scope;
-char *Compile_Prefix = "m_";
+char *Compile_Prefix = "m";
 
 
 static const Option OptTable[] =
@@ -141,8 +141,11 @@ int main(int argc, char *argv[])
 		if(compiler_output)
 			{
 			outf = fopen(outfile, "w"); 
-			if(outf) fwrite(compiler_output, strlen(compiler_output), 1,  outf );
-			fclose(outf);
+			if(outf) 
+				{
+				fwrite(compiler_output, strlen(compiler_output), 1,  outf );
+				fclose(outf);
+				}
 			free(compiler_output);
 			}
 		}

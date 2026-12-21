@@ -5,6 +5,7 @@ print 3.
 print 2.
 #2
 print empty and "a" and "b" and empty.
+ # this line has a space after; this is known behavior.
 #a b 
 print "[" and "a" and empty and "b" and "c" and "]".
 #[ a b c ]

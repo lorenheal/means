@@ -121,7 +121,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 		struct value arguments = Value_Empty();
 		/* push the call's activation scope */
 		scope_set_activation(local, parent?parent:lex);
-		if(DEBUG(DBG_EXEC)) dump_chain(local,0);
+		if(DEBUG(DBG_EXEC)) dump_chain("ecf",local,0);
 		if (argc > 0)
 			{
 			arguments = Value_List(arglst); /* 2 refs for arglst */

@@ -35,27 +35,34 @@ func_create_builtin(const char *name, struct scope *lexical, /* def */
                     struct value (*fn)(struct scope *), int is_rest)
 	{
 	struct func *f = func_create(name, lexical);
-	struct mstring *en = mstring_new(name,"fcb");
-	mstring_insert(Compile_Prefix, en);
-	f->emit_name = strdup(mstring_cstr(en));
-	mstring_free(en,"fcb");
+	/* builtins get a NULL emit_name. 
+	* struct mstring *en = mstring_new(name,"fcb");
+	* mstring_insert(Compile_Prefix, en);
+	* f->emit_name = strdup(mstring_cstr(en));
+	* mstring_free(en,"fcb");
+	*/
 	func_set_builtin(f, fn);
 	func_set_is_rest(f, is_rest);
 	return f;
 	 }
 
-char *mangle_name(const char *name, struct param *params)
+char *mangle_name(const char *name, struct param *params, struct scope *scope)
 {
-    struct mstring *m = mstring_new(Compile_Prefix, "mangle");
+    struct mstring *m = mstring_new("", "mangle"); /* not starting with Compile_Prefix */
+	struct mstring *prefix = full_emit_prefix(scope);
+    mstring_append(mstring_cstr(prefix), m);
     mstring_append(name, m);
-    for (struct param *p = params; p; p = p->next) {
-        mstring_append("_", m);
-        mstring_append(Value_TypeName(p->vtype), m);
-    }
     if (!params)
         mstring_append("_v", m);
+	else
+		for (struct param *p = params; p; p = p->next) 
+			{
+			mstring_append("_", m);
+			mstring_append(Value_TypeName(p->vtype), m);
+			}
     char *s = strdup(mstring_cstr(m));
     mstring_free(m, "mangle");
+    mstring_free(prefix, "mangle");
     return s;
 }
 
@@ -118,10 +125,11 @@ func_define(const char *name, struct param *params, struct stmt *body, struct sc
 	int saw_rest = 0;
 	/**/
 	f->name          = strdup(name);
-	f->emit_name          = mangle_name(name, params);
+	f->emit_name     = mangle_name(name, params, enclosing );
 	f->params        = params;
 	f->body          = body;
 	f->lexical_scope = local;
+	local->emit_name = f->emit_name;   /* so the walk can recover it */
 	for (p = params; p; p = p->next)
 		{
 		if (saw_rest)

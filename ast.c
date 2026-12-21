@@ -41,7 +41,7 @@ etype_vtype(struct expr *e, struct scope *scope)
 				break;
 			case EV_CALL:
 				{
-				struct callable *c = find_callable(e->name, e->args, scope);
+				struct callable *c = find_callable(e->name,  e->args, scope);
 				if (c && c->user)
 					ret = func_result_type(c->user);   /* add this, or default */
 				if (!ret || ret == T_UNTYPED)

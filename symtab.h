@@ -2,6 +2,7 @@
 #define SYMTAB_H
 
 
+#include "mstring.h"
 #include "means.h"
 #include "value.h"   /* enum vtype */
 #include "params.h"   /* enum vtype */
@@ -23,15 +24,21 @@ struct sym
 
 struct scope
 	{
-	char         *name;       /* debugging only */
-	struct sym   *syms;
-	struct scope *activation;   /* runtime; set while this scope's function runs */
-	struct scope *outer;
+	char         *name;        /* debugging only */
+	char         *emit_name;   /* appended to nested function/variable names in emitter */
+	char         *emit_prefix; /* cached name found by scope_emit_prefix in emitter */
+	struct sym   *syms;        /* symbol table */
+	struct scope *activation;  /* runtime; set while this scope's function runs */
+	struct scope *outer;       /* enclosing scope, null at global  */
 	};
 
-void dump_chain(struct scope *s, int depth);
+void dump_chain(const char *where, struct scope *s, int depth);
 struct value sym_value(struct sym *s);
 extern struct scope *global_scope;
+
+
+struct mstring *scope_emit_prefix(struct scope *s);
+struct mstring *full_emit_prefix(struct scope *s);
 
 struct scope *scope_new(const char *name, struct scope *outer);
 struct sym *scope_syms(struct scope *scope);

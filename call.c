@@ -32,7 +32,7 @@ struct callable *callable_new(const char *name) /* def */
 		ret->is_rest     = 0;
 		ret->is_vararg   = 0;
 		ret->builtin     = NULL; /* NULL if not builtin */
-		ret->user        = NULL; /* NULL if user function? */
+		ret->user        = NULL; /* NULL if not user function */
 		ret->next        = NULL; /* for overloads */
 		}
 	return ret;
@@ -137,7 +137,7 @@ params_match_args(const struct func *f, struct argnode *args, struct scope *scop
 	}
 
 struct callable *
-find_callable(const char *name, struct argnode *args, struct scope *scope)
+find_callable(const char *name, struct argnode *args, struct scope *scope) /* def */
 	{
 	struct callable *ret = NULL;
 	struct func *chosen = NULL;
@@ -173,11 +173,10 @@ find_callable(const char *name, struct argnode *args, struct scope *scope)
 			}
 		else
 			{
-			   diagnose(DIAG_DEBUG, DBG_CALL, "fc", 0, 0,
-             "lookup failed for '%s'; chain:", name ? name : "(null)");
-			dump_chain(scope, 0);
-			diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0,
-             "undefined function: %s", name);
+			diagnose(DIAG_DEBUG, DBG_CALL, "fc", 0, 0,
+            		 "lookup failed for '%s'; chain:", name ? name : "(null)");
+			if(DEBUG(DBG_CALL)) dump_chain("fc", scope, 0);
+			diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0, "undefined function: %s", name);
 			}
 		}
 	return ret;
