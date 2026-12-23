@@ -46,7 +46,7 @@ struct scope *scope_activation(struct scope *scope);
 struct scope *scope_set_activation(struct scope *act, struct scope *scope);
 struct scope *scope_outer(struct scope *scope);
 void          scope_free(struct scope *s);
-void          scope_insert(const char *name, struct scope *scope);
+struct sym  *scope_insert(const char *name, struct scope *scope);
 
 struct sym   *sym_find_in_scope(const char *name, struct scope *scope);
 struct sym   *sym_find(const char *name, struct scope *scope);

@@ -189,8 +189,7 @@ static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *sc
 		{
 		if (!sym)
 			{
-			scope_insert(s->name, scope);
-			sym = sym_find_in_scope(s->name, scope);
+			sym = scope_insert(s->name, scope);
 			}
 		/* top-level names go to file scope; everything else to the function accumulator */
 		struct mstring *decls = (scope->outer == NULL) ? global_declares : locals;
@@ -343,16 +342,18 @@ static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *sco
 	mstring_free(sig, "emsm");
 	/* bind parameters so the body sees them as already allocated */
 	
-	for (struct param *p = f->params; p; p = p->next)
+	 for (struct param *p = f->params; p; p = p->next)
 		{
-		scope_insert(p->name, body_scope);
-		struct sym *sy = sym_find_in_scope(p->name, body_scope);
+	 	struct sym *sy = scope_insert(p->name, body_scope);
 		if (sy)
 			{
 			sy->val.vtype = p->vtype;
 			sym_mark_allocated(sy, 1);
 			}
+		else 
+			diagnose(DIAG_ERROR, DBG_EMIT, "emsm", s->line, 0, "cannot scope_insert %s", p->name);
 		}
+	
 	struct mstring *bs = emit_stmts(f->body, body_scope, locals);
 	if (bs)
 		{

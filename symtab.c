@@ -77,7 +77,7 @@ struct scope *scope_outer(struct scope *scope)
 /* 
 * insert a symbol into a scope. The scope owns it.
 */
-void
+struct sym *
 scope_insert(const char *name, struct scope *scope) /* def */
 	{
 	struct sym *sym = NULL;
@@ -88,6 +88,7 @@ scope_insert(const char *name, struct scope *scope) /* def */
 		sym->next = scope->syms;   /* scope now owns it */
 		scope->syms = sym;
 		}
+	return(sym);
 	}
 
 
