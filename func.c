@@ -46,26 +46,6 @@ func_create_builtin(const char *name, struct scope *lexical, /* def */
 	return f;
 	 }
 
-char *mangle_name(const char *name, struct param *params, struct scope *scope)
-{
-    struct mstring *m = mstring_new("", "mangle"); /* not starting with Compile_Prefix */
-	struct mstring *prefix = full_emit_prefix(scope);
-    mstring_append(mstring_cstr(prefix), m);
-    mstring_append(name, m);
-    if (!params)
-        mstring_append("_v", m);
-	else
-		for (struct param *p = params; p; p = p->next) 
-			{
-			mstring_append("_", m);
-			mstring_append(Value_TypeName(p->vtype), m);
-			}
-    char *s = strdup(mstring_cstr(m));
-    mstring_free(m, "mangle");
-    mstring_free(prefix, "mangle");
-    return s;
-}
-
 void show_func(struct func *f, const char *where, int line)
 {
     if (!where) where = "";
@@ -115,6 +95,32 @@ func_next_overload(const struct func *f) /* def */
 	return f ? f->next_overload : NULL;
 	}
 
+char *mangle_name(const char *name, struct param *params, struct scope *scope)
+{
+   diagnose(DIAG_DEBUG,DBG_EMIT,"mangle",0,0,"%s from scope %p (name=%s emit_name=%s)\n",
+        name, (void *)scope,
+        scope->name ? scope->name : "?",
+        scope->emit_snname ? scope->emit_snname : "(null)");
+	if(DEBUG(DBG_EMIT)) dump_chain("mangle", scope, 0); 
+	struct mstring *m = mstring_new("", "mangle"); /* not starting with Compile_Prefix */
+	struct mstring *prefix = full_emit_prefix(scope);
+    diagnose(DIAG_DEBUG,DBG_EMIT,"mangle2",0,0,"f_e_prefix: %s )\n", mstring_cstr(prefix));
+/*    mstring_append(mstring_cstr(prefix), m); */
+    mstring_append(name, m);
+    if (!params)
+        mstring_append("_v", m);
+	else
+		for (struct param *p = params; p; p = p->next) 
+			{
+			mstring_append("_", m);
+			mstring_append(Value_TypeName(p->vtype), m);
+			}
+    char *s = strdup(mstring_cstr(m));
+    mstring_free(m, "mangle");
+    mstring_free(prefix, "mangle");
+    return s;
+}
+
 struct func *
 func_define(const char *name, struct param *params, struct stmt *body, struct scope *enclosing) /* def */
 	{
@@ -125,11 +131,10 @@ func_define(const char *name, struct param *params, struct stmt *body, struct sc
 	int saw_rest = 0;
 	/**/
 	f->name          = strdup(name);
-	f->emit_name     = mangle_name(name, params, enclosing );
+	f->emit_name     = mangle_name(name, params, local);
 	f->params        = params;
 	f->body          = body;
 	f->lexical_scope = local;
-	local->emit_name = f->emit_name;   /* so the walk can recover it */
 	for (p = params; p; p = p->next)
 		{
 		if (saw_rest)

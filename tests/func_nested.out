@@ -1,0 +1,112 @@
+the global is 100.
+TO outer THE x is 0 MEANS TO DO
+	the local is 10.
+	TO inner the y is 1 MEANS TO DO
+		To outer the x is 0 means to do
+			the x is the x minus 1.
+			print "reached the inner outer" and the x.
+		done.
+		print the local.
+		print the global.
+		print the x.
+		print the y.
+		outer the local.
+		print the local.
+	DONE.
+	TO dinner  MEANS TO return "dinner".
+	inner .
+	the local is the local plus the x.
+	return the local.
+DONE.
+print outer 33.
+ # outer runs, sets local to 10, then runs inner printing 10, 100, 33, 1
+ # outer adds the local and its single argument, returning 43.
+#10
+#100
+#33
+#1
+#reached the inner outer 9
+#10
+#43
+tst: [func_nested]
+name: [func_nested]
+cfile: [/home/lheal/src/means/output/func_nested.c]
+bin: [/home/lheal/src/means/output/func_nested.bin]
+rm -f /home/lheal/src/means/output/func_nested.c
+touch /home/lheal/src/means/output/func_nested.c
+/home/lheal/src/means/means -e c -f /home/lheal/src/means/tests/func_nested.m -o /home/lheal/src/means/output/func_nested.c
+/*[fc:c] undefined function: outer*/
+/*[emsc:e] undefined function: outer*/
+/*[fc:c] undefined function: inner*/
+/*[emsc:e] undefined function: inner*/
+cc -I/home/lheal/src/means -o /home/lheal/src/means/output/func_nested.bin /home/lheal/src/means/value.o /home/lheal/src/means/mstring.o /home/lheal/src/means/e_builtins.o /home/lheal/src/means/meanslist.o /home/lheal/src/means/help.o /home/lheal/src/means/output/func_nested.c
+/home/lheal/src/means/output/func_nested.c: In function ‘m_global_outer_inner_inner_number’:
+/home/lheal/src/means/output/func_nested.c:28:12: error: ‘local’ undeclared (first use in this function)
+   28 | m_print(1, local);
+      |            ^~~~~
+/home/lheal/src/means/output/func_nested.c:28:12: note: each undeclared identifier is reported only once for each function it appears in
+/home/lheal/src/means/output/func_nested.c:29:12: error: ‘m_global_outer_inner_inner_global’ undeclared (first use in this function); did you mean ‘m_global_outer_inner_inner_number’?
+   29 | m_print(1, m_global_outer_inner_inner_global);
+      |            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      |            m_global_outer_inner_inner_number
+/home/lheal/src/means/output/func_nested.c:30:12: error: ‘x’ undeclared (first use in this function)
+   30 | m_print(1, x);
+      |            ^
+#include "value.h"
+#include "e_builtins.h"
+#include <stdio.h>
+#include <stdbool.h>
+int debug_mask = 0;
+struct value m_global_outer_outer_number(struct value m_global_outer_outer_x);
+struct value m_global_outer_inner_inner_number(struct value m_global_outer_inner_inner_y);
+struct value m_global_outer_inner_outer_outer_number(struct value m_global_outer_inner_outer_outer_x);
+struct value m_global_outer_dinner_dinner_v(void);
+int main(void)
+{
+struct value m_global = Value_Number(100);
+m_print(1, m_global_outer_outer_number(Value_Number(33)));
+return 4;
+}
+
+struct value m_global_outer_inner_outer_outer_number(struct value m_global_outer_inner_outer_outer_x) /* def */
+{
+{
+m_global_outer_inner_outer_outer_x = Value_Sub(m_global_outer_inner_outer_outer_x, Value_Number(1));
+m_print(2, Value_Word("reached the inner outer"), m_global_outer_inner_outer_outer_x);
+}
+
+}
+struct value m_global_outer_inner_inner_number(struct value m_global_outer_inner_inner_y) /* def */
+{
+{
+m_print(1, local);
+m_print(1, m_global_outer_inner_inner_global);
+m_print(1, x);
+m_print(1, m_global_outer_inner_inner_y);
+/* bad call */m_print(1, local);
+}
+
+}
+struct value m_global_outer_dinner_dinner_v(void) /* def */
+{
+return Value_Word("dinner");
+
+}
+struct value m_global_outer_outer_number(struct value m_global_outer_outer_x) /* def */
+{
+{
+struct value m_global_outer_outer_local = Value_Number(10);
+/* bad call */m_global_outer_outer_local = Value_Plus(m_global_outer_outer_local, m_global_outer_outer_x);
+return m_global_outer_outer_local;
+}
+
+}
+/*22: # outer runs, sets local to 10, then runs inner printing 10, 100, 33, 1 */
+/*23: # outer adds the local and its single argument, returning 43. */
+/*24: #10 */
+/*25: #100 */
+/*26: #33 */
+/*27: #1 */
+/*28: #reached the inner outer 9 */
+/*29: #10 */
+/*30: #43 */

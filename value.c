@@ -42,11 +42,15 @@ struct value Value_False(void) /* def */
 	}
 
 
-struct value Value_Empty(void) /* def */
+/*
+#define Value_Empty() ((struct value ){ .vtype = T_EMPTY, .initialized = 1 };)
+struct value Value_Empty(void) / * def * /
 	{
 	struct value ret = { .vtype = T_EMPTY, .initialized = 1 };
 	return ret;
 	}
+*/
+
 /*
 * Together with Value_Empty, Value_IsInit() and Value_UnInit() manage
 * whether a (eventual variable or) function parameter is declared but

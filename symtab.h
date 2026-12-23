@@ -25,7 +25,7 @@ struct sym
 struct scope
 	{
 	char         *name;        /* debugging only */
-	char         *emit_name;   /* appended to nested function/variable names in emitter */
+	char         *emit_snname;   /* appended to nested function/variable names in emitter */
 	char         *emit_prefix; /* cached name found by scope_emit_prefix in emitter */
 	struct sym   *syms;        /* symbol table */
 	struct scope *activation;  /* runtime; set while this scope's function runs */

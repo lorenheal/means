@@ -22,7 +22,6 @@ scope_new(const char *name, struct scope *outer) /* def */
 		exit(1);
 		}
 	s->name = name ? strdup((char *) name): NULL;
-	s->emit_name = NULL;
 	s->emit_prefix = NULL;
 	s->outer = outer;
 	s->activation = NULL;
@@ -36,8 +35,8 @@ void dump_chain(const char *where, struct scope *s, int depth)
 	for (; s; s = s->outer, depth++)
 		{
 		int n = 6;
-		fprintf(out, "%s:%*s%s %s (%p)", where, depth * 2, "",
-		        s->name ? s->name : "?",  s->emit_name ? s->emit_name : "?", (void *)s);
+		fprintf(out, "%s:%*s %s (%p)", where, depth * 2, "",
+		        (s->name ? s->name : "?"),  (void *)s);
 		if (s->activation)
 			fprintf(out, "  act=%s (%p)",
 			        s->activation->name ? s->activation->name : "?",
@@ -101,7 +100,6 @@ void scope_free(struct scope *s)
      *   fprintf(stderr, "\n");
 	 */
         free(s->name);
-        free(s->emit_name);
         free(s->emit_prefix);
         sym_free(s->syms);
         free(s);
@@ -110,16 +108,15 @@ void scope_free(struct scope *s)
 
 static void accumulate(struct scope *s, struct mstring *acc)
     {
-    if (!s) return;
+    if (!s ) return;
     accumulate(s->outer, acc);               /* walk to global first */
-    if (s->emit_name)
+    if (s->name)
         {                                    /* only function scopes contribute */
         if (mstring_len(acc))
             mstring_append("_", acc);
-        mstring_append(s->emit_name, acc);
+        mstring_append(s->name, acc);
         }
     }
-
 
 struct mstring *scope_emit_prefix(struct scope *s) /* def */ /* probably goes in symtab.c */
 {
@@ -131,7 +128,7 @@ struct mstring *scope_emit_prefix(struct scope *s) /* def */ /* probably goes in
     return(mstring_new(s->emit_prefix,"sep")); /* caller frees fresh copy */
 }
 
-struct mstring *full_emit_prefix(struct scope *s)
+struct mstring *full_emit_prefix(struct scope *s) /* def */
 {
     struct mstring *acc = mstring_new(Compile_Prefix, "fep");
     /* start at the outer scope so the function’s own emit_name is omitted */

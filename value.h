@@ -46,9 +46,11 @@ int  Value_IsInit(struct value v);          /* 1 if the value may be used */
 int Value_IsConstant(const struct value *v); 
 void Value_Set_Constant(struct value *v); 
 
+#define Value_Empty() ((struct value ){ .vtype = T_EMPTY, .initialized = 1 })
+
 struct value Value_Init(struct value v, int init);   /* uninitialized = 0, initialized = 1 */
 struct value Value_Uninit(struct value v);  /* makes v uninitialized  */
-struct value Value_Empty(void);
+/* struct value Value_Empty(void); */
 struct value Value_True(void);
 struct value Value_False(void);
 struct value Value_Copy(struct value v);          /* returns an owned copy */
