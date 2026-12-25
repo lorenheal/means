@@ -209,7 +209,7 @@ static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *sc
 				{
 				struct value v = Value_Empty();
 				Value_Set_Constant(&v);
-				/* sym_set_value(v, sym); FIXME */ sym->val = v;
+				sym_set_value(v, sym);
 				}
 			}
 		if(sym) sym_mark_allocated(sym, 1);

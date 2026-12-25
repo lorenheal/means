@@ -18,7 +18,8 @@ scope_new(const char *name, struct scope *outer) /* def */
 	if(!name)
 		{
 		diagnose(DIAG_FATAL, DBG_SYMTAB,"scn", 0, 0, "scope needs a name");
-		}	struct scope *s = calloc(1, sizeof *s);
+		}	
+	struct scope *s = calloc(1, sizeof *s);
 	if (!s)
 		{
 		diagnose(DIAG_FATAL, DBG_SYMTAB,"scn", 0, 0, "out of memory");
@@ -172,6 +173,57 @@ void sym_free(struct sym *sym) /* def */
 		}
 	}
 
+enum vtype  sym_value_type(const struct sym *s)
+	{ 
+	enum vtype ret = T_UNTYPED;
+	if(s)
+		{
+		ret = s->vtype;
+		}
+	return ret;
+	}
+
+void sym_set_value_type(enum vtype t, struct sym *s)
+	{ 
+	if(s) 
+		s->vtype = t; 
+	else
+		diagnose(DIAG_ERROR, DBG_SYMTAB, "ssvt", 0,0, "set value type %d of null symbol", (int) t);
+	if(s->vtype != s->val.vtype)
+		diagnose(DIAG_DEBUG, DBG_SYMTAB, "ssvt", 0,0, "%s->vtype '%s' != %s->val.vtype '%s'", 
+				s->name, Value_TypeName(s->vtype), s->name, Value_TypeName(s->val.vtype));
+	}
+
+void sym_and_value_set_vtype(enum vtype vt, struct sym *sym) 
+	{
+	if(sym)
+		{
+		sym->vtype = vt;
+		sym->val.vtype = vt;
+		}
+	if (vt != sym->val.vtype)
+		diagnose(DIAG_WARNING,DBG_SYMTAB,"ssv",0,0,"sym vtype %d sym->val.type %d",
+			vt, sym->val.vtype);
+	}
+
+struct value sym_value(const struct sym *s) /* def */
+	{
+	struct value ret = Value_Empty();
+	if(s != NULL)
+		ret = s->val;
+	else
+		diagnose(DIAG_DEBUG,DBG_SYMTAB,"sv",0,0,"NULL sym in sym_value");
+	return ret;
+	}
+	
+void sym_set_value(struct value v, struct sym *s)   /* no find, no create, no constant check */
+	{ 
+	if(s) 
+		s->val = v; 
+	else
+		diagnose(DIAG_ERROR, DBG_SYMTAB, "ssv", 0,0, "sym set value null symbol");
+	}	
+
 void
 sym_define_function(const char *name, struct func *f, struct scope *scope) /* def */
 	{
@@ -192,7 +244,7 @@ sym_define_function(const char *name, struct func *f, struct scope *scope) /* de
 		{
 		struct sym *sym = sym_new();
 		sym->name = strdup(name);
-		sym->vtype = T_FUNC;
+		sym_set_value_type(T_FUNC, sym); /* just sym->vtype, not sym->val.vtype */
 		sym->func = f;
 		sym->next = scope->syms;
 		scope->syms = sym;
@@ -240,14 +292,14 @@ sym_find(const char *name, struct scope *scope) /* def */
 struct func *
 sym_find_function(const char *name, struct scope *scope) /* def */
 	{
+	struct func *ret = NULL;
 	struct sym *s = sym_find(name, scope);
 	/**/
 	diagnose(DIAG_DEBUG, (DBG_SYMTAB & DBG_VERBOSE),"sff", 0, 0,
-	         "find %s in %p -> %p",
-	         name, (void *)scope, (void *)s);
-	if (s && s->vtype == T_FUNC)
-		return s->func;
-	return NULL;
+	         "find %s in %p -> %p", name, (void *)scope, (void *)s);
+	if (sym_value_type(s) == T_FUNC)
+		ret = s->func;
+	return ret;
 	}
 
 void
@@ -279,16 +331,6 @@ sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scop
 		}
 	}
 
-struct value sym_value(struct sym *s) /* def */
-	{
-	struct value ret = Value_Empty();
-	if(s != NULL)
-		ret = s->val;
-	else
-		diagnose(DIAG_DEBUG,DBG_SYMTAB,"sv",0,0,"NULL sym in sym_value");
-	return ret;
-	}
-
 struct value sym_get_value(char *name, struct scope *scope) /* def */
 	{
 	struct value ret = Value_Empty();
@@ -317,16 +359,4 @@ void sym_mark_allocated(struct sym *s, int id)
 int sym_is_allocated(const struct sym *s)
 	{
 	return s && s->gen.declared;   /* non-zero means already allocated */
-	}
-
-void sym_set_vtype(enum vtype vt, struct sym *sym)
-	{
-	if(sym)
-		{
-		sym->vtype = vt;
-		sym->val.vtype = vt;
-		}
-	if (vt != sym->val.vtype)
-		diagnose(DIAG_WARNING,DBG_SYMTAB,"ssv",0,0,"sym vtype %d sym->val.type %d",
-			vt, sym->val.vtype);
 	}

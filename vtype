@@ -1,0 +1,1038 @@
+ast.c:		switch (e->etype)
+ast.c:				ret = (e->val.vtype == T_DECIMAL) ? T_DECIMAL : T_NUMBER;
+ast.c:				struct sym *s = scope ? sym_find(e->name, scope) : NULL;
+ast.c:				ret = s ? Value_Type(s->val) : T_UNTYPED;
+ast.c:				struct callable *c = find_callable(e->name,  e->args, scope);
+ast.c:				if (c && c->user)
+ast.c:					ret = func_result_type(c->user);   /* add this, or default */
+ast.c:				enum vtype lt = etype_vtype(e->left,  scope);
+ast.c:				enum vtype rt = etype_vtype(e->right, scope);
+ast.c:	s->stype = st;
+ast.c:	s->line = yylineno;
+ast.c:	e->etype = et;
+ast.c:	e->line = yylineno;
+ast.c:	while (t->next)
+ast.c:		t = t->next;
+ast.c:	t->next = s;
+ast.c:	s->body = body;
+ast.c:	s->name = name;
+ast.c:	s->expr = expr;
+ast.c:	s->is_const = is_const;
+ast.c:    s->func = f;
+ast.c:	s->args = args;
+ast.c:	s->expr = cond;
+ast.c:	s->body = thenb;
+ast.c:	s->else_body = elseb;
+ast.c:	s->expr = cond;
+ast.c:	s->body = body;
+ast.c:	s->name = name;
+ast.c:	s->args = args;
+ast.c:	e->op = op;
+ast.c:	e->left = left;
+ast.c:	e->right = right;
+ast.c:	e->val = Value_Number(ival);
+ast.c:	e->val = Value_Decimal(fval);
+ast.c:	e->val = Value_Word(lexs);
+ast.c:	e->val = Value_Bool(b);
+ast.c:	e->args = nodes;                      /* reuse the existing argnode chain */
+ast.c:	e->name = name;
+ast.c:	e->name = name;
+ast.c:	e->args = args;
+ast.c:	return(e ? e->args : NULL); 
+ast.c:	return(e ? e->val : Value_Empty()); 
+ast.c:	return(e ? e->name : NULL); 
+ast.c:	return(e ? e->etype : EV_UNDEF); 
+ast.c:	return(e ? e->op : 0 ); 
+ast.c:/* in ast.c — one-liners */
+ast.c:	return e ? e->left  : NULL;
+ast.c:	return e ? e->right : NULL;
+ast.c:	return s ? s->body  : NULL;
+ast.c:	return s ? s->else_body : NULL;
+ast.c:	return s ? s->next  : NULL;
+ast.c:	return s ? s->stype  : ST_UNDEF;  /* FIXME error */
+ast.c:	return s ? s->name  : NULL;
+ast.c:	return s ? s->args  : NULL;
+ast.c:	return s ? s->expr  : NULL;
+ast.c:	return s ? s->is_const  : 0;
+ast.c:	Value_Free(e->val, e->name?e->name:"free_expr");
+ast.c:	free(e->name);
+ast.c:        struct stmt *next = s->next;
+ast.c:            free(s->name);
+ast.c:		switch (e->etype)
+ast.c:				Value_Print(&e->val);
+ast.c:				printf("%s", e->name ? e->name : "?");
+ast.c:				printf(" %d ", e->op);          /* or a name for the op */
+ast.c:				printf("%s", e->name ? e->name : "?");
+ast.c:				/* walk e->args if you have an arg printer */
+ast.c:		switch (s->stype)
+ast.c:				printf("assign %s = ", s->name ? s->name : "?");
+ast.c:				print_expr(s->expr);
+ast.c:			    print_expr(s->expr);
+ast.c:				print_expr(s->expr);
+ast.c:				print_expr(s->expr);
+ast.c:				print_expr(s->expr);
+ast.c:				printf("call %s", s->name ? s->name : "?");
+ast.c:				printf("stmt %d", s->stype);
+ast-ok.c:	s->stype = st;
+ast-ok.c:	s->line = yylineno;
+ast-ok.c:	e->etype = et;
+ast-ok.c:	e->line = yylineno;
+ast-ok.c:	while (t->next)
+ast-ok.c:		t = t->next;
+ast-ok.c:	t->next = s;
+ast-ok.c:	s->body = body;
+ast-ok.c:	s->name = name;
+ast-ok.c:	s->expr = expr;
+ast-ok.c:	s->is_const = is_const;
+ast-ok.c:	s->args = args;
+ast-ok.c:	s->expr = cond;
+ast-ok.c:	s->body = thenb;
+ast-ok.c:	s->else_body = elseb;
+ast-ok.c:	s->expr = cond;
+ast-ok.c:	s->body = body;
+ast-ok.c:	s->name = name;
+ast-ok.c:	s->args = args;
+ast-ok.c:	e->op = op;
+ast-ok.c:	e->left = left;
+ast-ok.c:	e->right = right;
+ast-ok.c:	e->val = Value_Number(ival);
+ast-ok.c:	e->val = Value_Decimal(fval);
+ast-ok.c:	e->val = Value_Word(lexs);
+ast-ok.c:	e->val = Value_Bool(b);
+ast-ok.c:	e->args = nodes;                      /* reuse the existing argnode chain */
+ast-ok.c:	e->name = name;
+ast-ok.c:	e->name = name;
+ast-ok.c:	e->args = args;
+ast-ok.c:	return(e ? e->args : NULL); 
+ast-ok.c:	return(e ? e->val : Value_Empty()); 
+ast-ok.c:	return(e ? e->name : NULL); 
+ast-ok.c:	return(e ? e->etype : EV_UNDEF); 
+ast-ok.c:	return(e ? e->op : 0 ); 
+ast-ok.c:/* in ast.c — one-liners */
+ast-ok.c:	return e ? e->left  : NULL;
+ast-ok.c:	return e ? e->right : NULL;
+ast-ok.c:	return s ? s->body  : NULL;
+ast-ok.c:	return s ? s->else_body : NULL;
+ast-ok.c:	return s ? s->next  : NULL;
+ast-ok.c:	return s ? s->stype  : ST_UNDEF;  /* FIXME error */
+ast-ok.c:	return s ? s->name  : NULL;
+ast-ok.c:	return s ? s->args  : NULL;
+ast-ok.c:	return s ? s->expr  : NULL;
+ast-ok.c:	return s ? s->is_const  : 0;
+ast-ok.c:	Value_Free(e->val, e->name?e->name:"free_expr");
+ast-ok.c:	free(e->name);
+ast-ok.c:        struct stmt *next = s->next;
+ast-ok.c:            free(s->name);
+ast-ok.c:		switch (e->etype)
+ast-ok.c:				Value_Print(&e->val);
+ast-ok.c:				printf("%s", e->name ? e->name : "?");
+ast-ok.c:				printf(" %d ", e->op);          /* or a name for the op */
+ast-ok.c:				printf("%s", e->name ? e->name : "?");
+ast-ok.c:				/* walk e->args if you have an arg printer */
+ast-ok.c:		switch (s->stype)
+ast-ok.c:				printf("assign %s = ", s->name ? s->name : "?");
+ast-ok.c:				print_expr(s->expr);
+ast-ok.c:			    print_expr(s->expr);
+ast-ok.c:				print_expr(s->expr);
+ast-ok.c:				print_expr(s->expr);
+ast-ok.c:				print_expr(s->expr);
+ast-ok.c:				printf("call %s", s->name ? s->name : "?");
+ast-ok.c:				printf("stmt %d", s->stype);
+builtins.c:	for (b = builtins; b->name; b++)
+builtins.c:		struct func *f = func_create_builtin(b->name, global, b->fn, b->is_rest);
+builtins.c:		if (b->param_count > 0 && b->types)
+builtins.c:			if (b->param_count > MAX_PARAMS)
+builtins.c:				         b->name, b->param_count, MAX_PARAMS);
+builtins.c:			for (i = 0; i < b->param_count; i++)
+builtins.c:				struct value v = Value_EmptyType(b->types[i]);
+builtins.c:		sym_define_function(b->name, f, global);
+builtins.c:		if(Value_IsList(args->val))
+builtins.c:			ret = Value_AsList(args->val);
+builtins.c:	/* DIAG_FATAL prints (if fmt is non-NULL) then exits with the given code.
+builtins.c:		if (n > 0 && line[n-1] == '\n')
+builtins.c:			line[n-1] = '\0';           /* drop the newline */
+builtins.c:             (void *)s1,  s1 ? (int) s1->val.vtype : -1,
+builtins.c:             (void *)s2,  s2 ? (int) s2->val.vtype : -1);
+builtins.c:	struct value ret      = Value_Number(-1);
+builtins.c:				char buf[2] = { mstring_cstr(m)[len - 1], 0 };
+builtins.c:                 Value_Type(cont), (void *)lst, lst ? lst->refcount : -1);
+builtins.c:                 Value_Type(cont), (void *)lst, lst ? list_get_refcount(lst) : -1);
+call.c:		ret->name = strdup(name);
+call.c:		ret->param_count = 0;
+call.c:		ret->is_rest     = 0;
+call.c:		ret->is_vararg   = 0;
+call.c:		ret->builtin     = NULL; /* NULL if not builtin */
+call.c:		ret->user        = NULL; /* NULL if not user function */
+call.c:		ret->next        = NULL; /* for overloads */
+call.c:		if (c->name) free(c->name);
+call.c:	return(c?c->name:NULL);
+call.c:	return(c?c->param_count:0);
+call.c:	return(c?c->is_rest:0);
+call.c:	return(c?c->is_vararg:0);
+call.c:		c->builtin = fn;
+call.c:		c->user = NULL;
+call.c:		         "setting null builtin on %s", c->name);
+call.c:		c->builtin = NULL;
+call.c:		c->user = f;
+call.c:		         "setting null user func on %s", c->name);
+call.c:		for (p = f->params, a = args; p && a && ok; p = p->next, a = a->next)
+call.c:			got = etype_vtype(a->expr, scope);   
+call.c:					p->name, p->vtype, got);
+call.c:			if (p->vtype != T_ANY && p->vtype != got)
+call.c:		if (ok && (p || a) && !f->is_rest)
+call.c:		for (struct scope *sc = scope; sc && !chosen; sc = sc->outer)
+call.c:			for (struct sym *sym = sc->syms; sym && !chosen; sym = sym->next)
+call.c:				if (sym->vtype == T_FUNC && sym->func &&
+call.c:				    strcmp(sym->name, name) == 0)
+call.c:					for (struct func *f = sym->func; f && !chosen; f = f->next_overload)
+call.c:			ret->param_count = chosen->param_count;
+call.c:			ret->is_rest     = chosen->is_rest;
+call.c:			if (chosen->emit_name)
+call.c:				ret->emit_name = strdup(chosen->emit_name);
+call.c:	else if (c->builtin)
+call.c:		ret =  c->builtin(args, argc, s);
+call.c:	else if (c->user)
+call.c:		         "user function %s not yet dispatched", c->name);
+call.c:	         "callable %s has neither builtin nor user body", c->name);
+comments.c:    c->line = line;
+comments.c:    c->text = strdup(text);
+comments.c:        tail->next = c;
+comments.c:    while (head && head->line <= line) {
+comments.c:        mstring_append_fmt("/*%d: %s */\n", out, head->line, head->text);
+comments.c:        head = head->next;
+comments.c:        free(c->text);
+e_builtins.c: * Emitter-facing versions of the builtins.
+e_builtins.c:            char buf[2] = { mstring_cstr(m)[len -1], 0 };
+e_builtins.c:    return Value_Number(-1);
+emitc.c:	mstring_append(mstring_cstr(locals), global_declares); /* capture top-level var */
+emitc.c:						diagnose(DIAG_DEBUG, DBG_EMIT, "es-str1", 0, 0, 
+emitc.c:					diagnose(DIAG_FATAL, DBG_EMIT, "es-std", 0, 0, 
+emitc.c:							"/* Unknown statement line %d", s->line);
+emitc.c:		diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0,
+emitc.c:		         "cannot assign to constant '%s'", s->name);
+emitc.c:			/* top-level names go to file scope; everything else to the function accumulator */
+emitc.c:				/* sym_set_value(v, sym); FIXME */ sym->val = v;
+emitc.c:		struct mstring *rhs = emit_expr(s->expr, scope);
+emitc.c:			diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0, "%s no rhs", s->name);
+emitc.c:		for (struct param *p = f->params; p; p = p->next) 
+emitc.c:			mstring_append(p->name, ret);
+emitc.c:    if (first) mstring_append("void", ret);   /* zero-arg */
+emitc.c:	struct mstring *bs = emit_stmts( s->body, scope, locals);   /* or emit_stmts */
+emitc.c:	struct mstring *cond = emit_expr(s->expr, scope); /* while condition */
+emitc.c:	struct mstring *wb = emit_stmts( s->body, scope, locals);   /* while body */
+emitc.c:	struct mstring *prefix = full_emit_prefix(c->user->lexical_scope);
+emitc.c:	if (c->user && c->user->emit_name)
+emitc.c:		mstring_append(c->user->emit_name, ret);
+emitc.c:	if (!s || !s->func || !s->func->emit_name)
+emitc.c:		diagnose(DIAG_ERROR, DBG_FUNC, "emsm", s ? s->line : 0, 0, "null function");
+emitc.c:	if(DEBUG(DBG_EMIT)) dump_chain("emsm2", s->func->lexical_scope,0);
+emitc.c:	struct func *f = s->func;
+emitc.c:	struct mstring *prefix = scope_emit_prefix(f->lexical_scope);
+emitc.c:	mstring_append(f->emit_name, cname);
+emitc.c:	struct scope *body_scope = scope_new(f->name, f->lexical_scope);
+emitc.c:	for (struct param *p = f->params; p; p = p->next)
+emitc.c:	 	struct sym *sy = scope_insert(p->name, body_scope);
+emitc.c:			sy->val.vtype = p->vtype;
+emitc.c:			diagnose(DIAG_ERROR, DBG_EMIT, "emsm", s->line, 0, "cannot scope_insert %s", p->name);
+emitc.c:	struct mstring *bs = emit_stmts(f->body, body_scope, locals);
+emitc.c:	struct mstring *cond = emit_expr(s->expr, scope); /* if condition */
+emitc.c:	struct mstring *ib = emit_stmts( s->body, scope, locals);   /* if body */
+emitc.c:	if(s->else_body)
+emitc.c:		struct mstring *eb = emit_stmts( s->else_body, scope, locals );   /* else body */
+emitc.c:		c = find_callable(s->name, s->args, scope);
+emitc.c:		diagnose(DIAG_ERROR, DBG_EMIT, "emsc", 0, 0, "undefined function: %s", s->name);
+emitc.c:	for (struct argnode *a = arglist; a; a = a->next)
+emitc.c:		struct mstring *e = emit_expr(a->expr, scope);
+emitc.c:	switch (e->etype)
+emitc.c:			struct mstring *left  = emit_expr(e->left,  scope);
+emitc.c:			struct mstring *right = emit_expr(e->right, scope);
+emitc.c:			switch (e->op) {
+emitc.c:				diagnose(DIAG_FATAL, DBG_EMIT, "ee",0,0,"op unknown: %d", (int) e->op);
+emitc.c:			ret = mstring_new("", "ee-num");
+emitc.c:			if (e->val.vtype == T_DECIMAL)
+emitc.c:				mstring_append_fmt("Value_Decimal(%g)", ret, e->val.fval);
+emitc.c:				mstring_append_fmt("Value_Number(%ld)", ret, e->val.ival);
+emitc.c:			ret =  mstring_new(e->val.ival ? "Value_True()" : "Value_False()", "ee-bool");
+emitc.c:			ret = mstring_new("Value_Word(\"", "ee-word");
+emitc.c:			mstring_append(mstring_cstr(e->val.mval), ret);
+emitc.c:			struct sym *sy = sym_find(e->name, scope);   /* walks once */
+emitc.c:				while (def && !sym_find_in_scope(e->name, def))
+emitc.c:					def = def->outer;
+emitc.c:				ret = mstring_new("", "ee-var");
+emitc.c:				mstring_append(e->name, ret);
+emitc.c:				ret = mstring_new(e->name, "ee-var");
+emitc.c:		case EV_LIST:/* This is hard-coded and creaky */
+emitc.c:			int argc = arglist_length(e->args); 
+emitc.c:			ret = mstring_new("", "ee-list");
+emitc.c:			for (struct argnode *a = e->args; a; a = argnode_next(a))
+emitc.c:				struct mstring *elt = emit_expr(a->expr, scope);
+emitc.c:					mstring_free(elt, "ee-list");
+emitc.c:			struct callable *c = find_callable(e->name, e->args, scope);
+emitc.c:				ret = emit_call(c, e->args, scope);   /* uses c->emit_name if set */
+emitc.c:						 "undefined function: %s", e->name);
+emitc.c:				ret = mstring_new("Value_Number(0)", "ee-badcall");
+emitc.c:			diagnose(DIAG_FATAL, DBG_EMIT, "ee",0,0,"expr unknown: %d", (int) e->etype);
+emitc.c:			ret = mstring_new("/* unhandled expression */ Value_Empty()", "ee-def");
+exec.c:			/* multi-node arglist (the AND form) is already correct */
+exec.c:					 i, a->expr->etype, ret[i].vtype,
+exec.c:	         (f && f->name) ? f->name : "(null)", argc, mi.code);
+exec.c:				diagnose(DIAG_ERROR,DBG_EXEC,"exv1",e->line,0, "undefined variable: %s\n", e->name);
+exec.c:			diagnose(DIAG_DEBUG, DBG_EXEC,"exv2", 0, 0, "lookup %s type %d", e->name, Value_Type(s->val));
+exec.c:				/* logical — truth-value only */
+exec.c:						diagnose(DIAG_ERROR, DBG_EXEC,"exb", e->line, 0,
+exec.c:						         "non-numeric operands for operator");
+exec.c:							res = ld - rd;
+exec.c:								diagnose(DIAG_WARNING, DBG_USER,"exb", e->line, 0, "division by zero");
+exec.c:							diagnose(DIAG_ERROR, DBG_EXEC,"exb", e->line, 0, "unknown operator");
+exec.c:		diagnose(DIAG_DEBUG,DBG_EXEC,"es",0,0,"stype=%d\n", s->stype);
+exec.c:			case ST_MEANS: /* already handled by grammar -> stmt_means -> func_define */
+exec.c:				struct value cond = eval_expr(s->expr, scope);
+exec.c:				diagnose(DIAG_ERROR, DBG_GRAMMAR, "xs", s->line, 0, 
+exec.c:					"unknown statment n:%s %d", s->name, (int) s->stype);
+func.c:	f->name = strdup(name);
+func.c:	f->lexical_scope = lexical;
+func.c:	* f->emit_name = strdup(mstring_cstr(en));
+func.c:                 f->name, (void *)f->params, f->param_count,
+func.c:                 (void *)f->body, (void *)f->lexical_scope,
+func.c:                 (void *)f->next_overload, (void *)f->builtin,
+func.c:                 f->is_rest ? "rest" : "");
+func.c:	f->body = body;
+func.c:	f->builtin = fn;
+func.c:/* obsolete - returns 0 */
+func.c:	if (!f || i < 0 || i >= f->param_count)
+func.c:		return 0; /* WARN: out-of-range index */
+func.c:	return f->params[i].is_rest;
+func.c:/* obsolete - no op  */
+func.c:		f->is_rest = is_rest; 
+func.c:	return f ? f->next_overload : NULL;
+func.c:        scope->name ? scope->name : "?",
+func.c:        scope->emit_snname ? scope->emit_snname : "(null)");
+func.c:		for (struct param *p = params; p; p = p->next) 
+func.c:			mstring_append(Value_TypeName(p->vtype), m);
+func.c:	f->name          = strdup(name);
+func.c:	f->emit_name     = mangle_name(name, params, local);
+func.c:	f->params        = params;
+func.c:	f->body          = body;
+func.c:	f->lexical_scope = local;
+func.c:	for (p = params; p; p = p->next)
+func.c:		sym_find_in_scope_or_create(p->name, p->init, local);   /* default, else exemplar */
+func.c:		if (p->is_rest)
+func.c:	f->param_count = n;
+func.c:	sym_define_function(name, f, enclosing->outer?enclosing->outer:enclosing);
+func.c:	f->params = param_append(f->params, name, init);   /* stores the value */
+func.c:	f->param_count++;
+func.c:	if(f && f->params)
+func.c:		ret = f->param_count;
+func.c:	for (p = f->params, n = 0; p && n < i; p = p->next, n++)
+func.c:	return p ? p->name : NULL;
+func.c:	for (p = f->params, n = 0; p && n < i; p = p->next, n++)
+func.c:	return p ? p->vtype : T_UNTYPED;
+func.c:		struct func *next = f->next_overload;
+func.c:		free_stmts(f->body);          /* free the function body */
+func.c:		if(f->lexical_scope && f->lexical_scope != global_scope)
+func.c:		scope_free(f->lexical_scope); /* free the lexical scope (and any nested funcs) */
+func.c:		free(f->name);
+func.c:		param_free(f->params);
+func.c:	return f && f->is_rest;
+func.c:	return f ? f->name : NULL;
+func.c:	return f ? f->lexical_scope : NULL;
+func.c:	return f ? f->body : NULL;
+func.c:	return f ? f->builtin : NULL;
+func.c:	if (f && f->body)
+func.c:		for (struct stmt *s = f->body; s; s = s->next)
+func.c:			if (s->stype == ST_RETURN && s->expr)
+func.c:				ret = etype_vtype(s->expr, f->lexical_scope);
+help.c:	for(Option *o = (Option *) opttable; o && o->flag; o++)
+help.c:		if(*(o->arg))
+help.c:			printf(" -%s [%s] %s\n", o->flag, o->arg, o->func);
+help.c:			printf(" -%s %s\n", o->flag, o->func);
+help.c:* getopthelp - decode and display getopt(3) options
+help.c:* -- optstring is a string of getopt(3) options
+help.c:* --
+help.c:				printf("-%c arg ", c);
+help.c:					printf("-[");
+help.c:	for (const struct dbgopt *d = dbgopts; d->letter; d++)
+help.c:		s[i++] = d->letter;
+help.c:* buildOptstring - turn a help table into a string for getopt(3)
+help.c:		for (; d->letter; d++)
+help.c:			if (d->letter == *p)
+help.c:				ret |= d->bit;
+help.c:		if (!d->letter)            /* unknown letter */
+help.c:	for (const struct dbgopt *d = dbgopts; d->letter; d++)
+help.c:		fprintf(stderr, " %c=%s", d->letter, d->help);
+help.c:	for (const struct dbgopt *d = dbgopts; d->letter && i < n - 1; d++)
+help.c:		if (area & d->bit)
+help.c:			buf[i++] = d->letter;
+help.c:* - errors always print and increment a count; debug prints only if the area bit is set.
+help.c:* - where is a unique informal code: module initial, the first letters of function name 
+help.c:* - yyerror and the runtime “undefined” paths call it.
+help.c:* - main returns non-zero if the count is non-zero. One exit point.
+help.c:* - Optional: print the offending line with a caret.
+means.c:		{ "W", "",             "suppress multi-return warning" },
+means.c:	while ((opt = getopt(argc, argv, optstring)) != -1)
+means.c:				/* warn_multi_return = 0; -- later */
+means.c:	struct stmt *top = cur_head;   /* or whatever holds the top-level list */
+means.c:	for (struct sym *sym = global_scope->syms; sym; sym = sym->next)
+means.c:		if (sym->func) 
+means.c:			func_free(sym->func);
+means.lex.c:/* First, we deal with  platform-specific or compiler-specific issues. */
+means.lex.c:/* C99 systems have <inttypes.h>. Non-C99 systems may or may not. */
+means.lex.c:#define INT8_MIN               (-128)
+means.lex.c:#define INT16_MIN              (-32767-1)
+means.lex.c:#define INT32_MIN              (-2147483647-1)
+means.lex.c:/* Returned upon end-of-file. */
+means.lex.c: * but we do it the disgusting crufty way forced on us by the ()-less
+means.lex.c:#define YY_START (((yy_start) - 1) / 2)
+means.lex.c:/* On IA-64, the buffer size is 16k, not 8k.
+means.lex.c:     *       a 5% performance hit in a non-yylineno scanner, because yy_act is
+means.lex.c:     *       normally declared as a register variable-- so it is not worth it.
+means.lex.c:                        --yylineno;\
+means.lex.c:                for ( p = yy_cp-1; p >= (dst); --p)\
+means.lex.c:                        --yylineno;\
+means.lex.c:		(yy_c_buf_p) = yy_cp = yy_bp + yyless_macro_arg - YY_MORE_ADJ; \
+means.lex.c:	/* Whether we "own" the buffer - i.e., we know we created it,
+means.lex.c:	 * possible backing-up.
+means.lex.c:	YY_CURRENT_BUFFER_LVALUE->yy_is_interactive = is_interactive; \
+means.lex.c:	YY_CURRENT_BUFFER_LVALUE->yy_at_bol = at_bol; \
+means.lex.c:#define YY_AT_BOL() (YY_CURRENT_BUFFER_LVALUE->yy_at_bol)
+means.lex.c: * corresponding action - sets up yytext.
+means.lex.c:	yyleng = (int) (yy_cp - yy_bp); \
+means.lex.c:/* Special case for "unistd.h", since it is non-ANSI. We include it way
+means.lex.c:   These are made visible to non-reentrant scanners for convenience. */
+means.lex.c:/* On IA-64, the buffer size is 16k, not 8k */
+means.lex.c:	if ( YY_CURRENT_BUFFER_LVALUE->yy_is_interactive ) \
+means.lex.c:/* No semi-colon after return; correct usage is to write "yyterminate();" -
+means.lex.c:/* Number of entries by which start-condition stack grows. */
+means.lex.c:/* Default declaration of generated scanner - a define so the user can
+means.lex.c:	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
+means.lex.c:                     yylval.sval[strlen(yytext)-2] = '\0';
+means.lex.c:		int yy_amount_of_matched_text = (int) (yy_cp - (yytext_ptr)) - 1;
+means.lex.c:		if ( YY_CURRENT_BUFFER_LVALUE->yy_buffer_status == YY_BUFFER_NEW )
+means.lex.c:			 * back-up) that will match for the new input source.
+means.lex.c:			(yy_n_chars) = YY_CURRENT_BUFFER_LVALUE->yy_n_chars;
+means.lex.c:			YY_CURRENT_BUFFER_LVALUE->yy_input_file = yyin;
+means.lex.c:			YY_CURRENT_BUFFER_LVALUE->yy_buffer_status = YY_BUFFER_NORMAL;
+means.lex.c:		 * end-of-buffer state).  Contrast this with the test
+means.lex.c:		if ( (yy_c_buf_p) <= &YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[(yy_n_chars)] )
+means.lex.c:					 * YY_NULL, it'll still work - another
+means.lex.c:				&YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[(yy_n_chars)];
+means.lex.c:			"fatal flex scanner internal error--no action found" );
+means.lex.c:/* yy_get_next_buffer - try to read in a new buffer
+means.lex.c: *	EOB_ACT_LAST_MATCH -
+means.lex.c: *	EOB_ACT_CONTINUE_SCAN - continue scanning from current position
+means.lex.c: *	EOB_ACT_END_OF_FILE - end of file
+means.lex.c:    	char *dest = YY_CURRENT_BUFFER_LVALUE->yy_ch_buf;
+means.lex.c:	if ( (yy_c_buf_p) > &YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[(yy_n_chars) + 1] )
+means.lex.c:		"fatal flex scanner internal error--end of buffer missed" );
+means.lex.c:	if ( YY_CURRENT_BUFFER_LVALUE->yy_fill_buffer == 0 )
+means.lex.c:		if ( (yy_c_buf_p) - (yytext_ptr) - YY_MORE_ADJ == 1 )
+means.lex.c:	number_to_move = (int) ((yy_c_buf_p) - (yytext_ptr) - 1);
+means.lex.c:	if ( YY_CURRENT_BUFFER_LVALUE->yy_buffer_status == YY_BUFFER_EOF_PENDING )
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_n_chars = (yy_n_chars) = 0;
+means.lex.c:			YY_CURRENT_BUFFER_LVALUE->yy_buf_size - number_to_move - 1;
+means.lex.c:			{ /* Not enough room in the buffer - grow it. */
+means.lex.c:				(int) ((yy_c_buf_p) - b->yy_ch_buf);
+means.lex.c:			if ( b->yy_is_our_buffer )
+means.lex.c:				int new_size = b->yy_buf_size * 2;
+means.lex.c:					b->yy_buf_size += b->yy_buf_size / 8;
+means.lex.c:					b->yy_buf_size *= 2;
+means.lex.c:				b->yy_ch_buf = (char *)
+means.lex.c:					yyrealloc( (void *) b->yy_ch_buf,
+means.lex.c:							 (yy_size_t) (b->yy_buf_size + 2)  );
+means.lex.c:				b->yy_ch_buf = NULL;
+means.lex.c:			if ( ! b->yy_ch_buf )
+means.lex.c:				"fatal error - scanner input buffer overflow" );
+means.lex.c:			(yy_c_buf_p) = &b->yy_ch_buf[yy_c_buf_p_offset];
+means.lex.c:			num_to_read = YY_CURRENT_BUFFER_LVALUE->yy_buf_size -
+means.lex.c:						number_to_move - 1;
+means.lex.c:		YY_INPUT( (&YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[number_to_move]),
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_n_chars = (yy_n_chars);
+means.lex.c:			YY_CURRENT_BUFFER_LVALUE->yy_buffer_status =
+means.lex.c:	if (((yy_n_chars) + number_to_move) > YY_CURRENT_BUFFER_LVALUE->yy_buf_size) {
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_ch_buf = (char *) yyrealloc(
+means.lex.c:			(void *) YY_CURRENT_BUFFER_LVALUE->yy_ch_buf, (yy_size_t) new_size  );
+means.lex.c:		if ( ! YY_CURRENT_BUFFER_LVALUE->yy_ch_buf )
+means.lex.c:		/* "- 2" to take care of EOB's */
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_buf_size = (int) (new_size - 2);
+means.lex.c:	YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[(yy_n_chars)] = YY_END_OF_BUFFER_CHAR;
+means.lex.c:	YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[(yy_n_chars) + 1] = YY_END_OF_BUFFER_CHAR;
+means.lex.c:	(yytext_ptr) = &YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[0];
+means.lex.c:/* yy_get_previous_state - get the state just before the EOB char was reached */
+means.lex.c:/* yy_try_NUL_trans - try to make a transition on the NUL character
+means.lex.c:		if ( (yy_c_buf_p) < &YY_CURRENT_BUFFER_LVALUE->yy_ch_buf[(yy_n_chars)] )
+means.lex.c:			int offset = (int) ((yy_c_buf_p) - (yytext_ptr));
+means.lex.c:	c = *(unsigned char *) (yy_c_buf_p);	/* cast for 8-bit char's */
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_buf_pos = (yy_c_buf_p);
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_n_chars = (yy_n_chars);
+means.lex.c:    	(yy_n_chars) = YY_CURRENT_BUFFER_LVALUE->yy_n_chars;
+means.lex.c:	(yytext_ptr) = (yy_c_buf_p) = YY_CURRENT_BUFFER_LVALUE->yy_buf_pos;
+means.lex.c:	yyin = YY_CURRENT_BUFFER_LVALUE->yy_input_file;
+means.lex.c:	b->yy_buf_size = size;
+means.lex.c:	 * we need to put in 2 end-of-buffer characters.
+means.lex.c:	b->yy_ch_buf = (char *) yyalloc( (yy_size_t) (b->yy_buf_size + 2)  );
+means.lex.c:	if ( ! b->yy_ch_buf )
+means.lex.c:	b->yy_is_our_buffer = 1;
+means.lex.c:	if ( b->yy_is_our_buffer )
+means.lex.c:		yyfree( (void *) b->yy_ch_buf  );
+means.lex.c:	b->yy_input_file = file;
+means.lex.c:	b->yy_fill_buffer = 1;
+means.lex.c:        b->yy_bs_lineno = 1;
+means.lex.c:        b->yy_bs_column = 0;
+means.lex.c:        b->yy_is_interactive = file ? (isatty( fileno(file) ) > 0) : 0;
+means.lex.c:	b->yy_n_chars = 0;
+means.lex.c:	/* We always need two end-of-buffer characters.  The first causes
+means.lex.c:	 * a transition to the end-of-buffer state.  The second causes
+means.lex.c:	b->yy_ch_buf[0] = YY_END_OF_BUFFER_CHAR;
+means.lex.c:	b->yy_ch_buf[1] = YY_END_OF_BUFFER_CHAR;
+means.lex.c:	b->yy_buf_pos = &b->yy_ch_buf[0];
+means.lex.c:	b->yy_at_bol = 1;
+means.lex.c:	b->yy_buffer_status = YY_BUFFER_NEW;
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_buf_pos = (yy_c_buf_p);
+means.lex.c:		YY_CURRENT_BUFFER_LVALUE->yy_n_chars = (yy_n_chars);
+means.lex.c:		--(yy_buffer_stack_top);
+means.lex.c:	if ((yy_buffer_stack_top) >= ((yy_buffer_stack_max)) - 1){
+means.lex.c:/** Setup the input buffer state to scan directly from a user-specified character buffer.
+means.lex.c:	     base[size-2] != YY_END_OF_BUFFER_CHAR ||
+means.lex.c:	     base[size-1] != YY_END_OF_BUFFER_CHAR )
+means.lex.c:	b->yy_buf_size = (int) (size - 2);	/* "- 2" to take care of EOB's */
+means.lex.c:	b->yy_buf_pos = b->yy_ch_buf = base;
+means.lex.c:	b->yy_is_our_buffer = 0;
+means.lex.c:	b->yy_input_file = NULL;
+means.lex.c:	b->yy_n_chars = b->yy_buf_size;
+means.lex.c:	b->yy_is_interactive = 0;
+means.lex.c:	b->yy_at_bol = 1;
+means.lex.c:	b->yy_fill_buffer = 0;
+means.lex.c:	b->yy_buffer_status = YY_BUFFER_NEW;
+means.lex.c: * @param yystr a NUL-terminated string to scan
+means.lex.c:	b->yy_is_our_buffer = 1;
+means.lex.c:        /* Initialization is the same as for the non-reentrant scanner.
+means.lex.c:/* yylex_destroy is for both reentrant and non-reentrant scanners. */
+means.lex.c:    /* Reset the globals. This is important in a non-reentrant scanner so the next time
+meanslist.c:	lst->refcount = 1;
+meanslist.c:		struct listnode *n = lst->head;
+meanslist.c:			struct listnode *next = n->next;
+meanslist.c:			Value_Free(n->val, "list_free");
+meanslist.c:	ret->val = Value_Copy(v);
+meanslist.c:	ret->next = NULL;
+meanslist.c:	return !lst || lst->length == 0;
+meanslist.c:	return lst ? lst->length : 0;
+meanslist.c:		ret = Value_Copy(lst->head->val);
+meanslist.c:	return Value_Copy(lst->tail->val);
+meanslist.c:		n->next = NULL;
+meanslist.c:		if (lst->tail)
+meanslist.c:			lst->tail->next = n;
+meanslist.c:			lst->head = n;
+meanslist.c:		lst->tail = n;
+meanslist.c:		lst->length++;
+meanslist.c:		n->next = lst->head;
+meanslist.c:		lst->head = n;
+meanslist.c:		if (!(lst->tail))
+meanslist.c:			lst->tail = n;
+meanslist.c:		lst->length++;
+meanslist.c:	if (!lst || !lst->head || !lst->head->next)
+meanslist.c:	for (struct listnode *n = lst->head->next; n; n = n->next)
+meanslist.c:		list_append(n->val, r);    /* copies each element */
+meanslist.c:		struct listnode *old = list->head;
+meanslist.c:		ret = Value_Copy(old->val);
+meanslist.c:		Value_Free(old->val,"list_pop");
+meanslist.c:		list->head = old->next;
+meanslist.c:		if(NULL == list->head)
+meanslist.c:			list->tail = NULL;
+meanslist.c:		list->length--;
+meanslist.c:	if (!lst->head->next)
+meanslist.c:		Value_Free(lst->head->val, "list_split");
+meanslist.c:		free(lst->head);
+meanslist.c:		lst->head = lst->tail = NULL;
+meanslist.c:		lst->length = 0;
+meanslist.c:	rest->head   = lst->head->next;
+meanslist.c:	rest->tail   = lst->tail;
+meanslist.c:	rest->length = lst->length - 1;
+meanslist.c:	lst->head->next = NULL;
+meanslist.c:	lst->tail       = lst->head;
+meanslist.c:	lst->length     = 1;
+meanslist.c:	for (struct listnode *n = lst->head; n; n = n->next)
+meanslist.c:		list_append(n->val, c);
+meanslist.c:	return lst ? lst->head : NULL;
+meanslist.c:	return lst ? lst->tail : NULL;
+meanslist.c:	return lst ? lst->refcount : 0;
+meanslist.c:		lst->refcount++;
+meanslist.c:		ret = lst->refcount;  /* value after increment */
+meanslist.c:		         "%p from %s ref=%d", (void *)lst, who, lst->refcount);
+meanslist.c:		if ((ret = --lst->refcount) == 0)
+meanslist.c:	return n ? n->val : Value_Empty();
+meanslist.c:	return n ? n->next : NULL;
+meanslist.c:	return n ? n->next : NULL;
+meanslist.c:	return lst ? lst->head : NULL;
+meanslist.c:		return(&n->val);
+meanslist.c:        if (!Value_Equal(na->val, nb->val)) return 0;  /* recurses for sublists */
+meanslist.c:		printed = Value_Print(&n->val);
+meanslist.c:		if (l->refcount <= 0)
+meanslist.c:		if (l->length < 0)
+meanslist.c:		else if (l->length == 0)
+meanslist.c:			if (l->head != NULL || l->tail != NULL)
+meanslist.c:			if (l->head == NULL)
+meanslist.c:			if (l->tail == NULL)
+meanslist.c:			if (l->head != NULL && l->tail != NULL)
+meanslist.c:				struct listnode *p = l->head;
+meanslist.c:					if (count > l->length)
+meanslist.c:					if (count == l->length && p != l->tail)
+meanslist.c:					p = p->next;
+meanslist.c:				if (!(bad & LIST_BADLONG) && count < l->length)
+meanslist.c:				if (!(bad & (LIST_BADLONG | LIST_BADSHORT)) && l->tail && l->tail->next != NULL)
+means.tab.c:/* Bison implementation for Yacc-like parsers in C
+means.tab.c:   Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation,
+means.tab.c:   simplifying the original so-called "semantic" parser.  */
+means.tab.c:  YYSYMBOL_YYEMPTY = -2,
+means.tab.c:/* Work around bug in HP-UX 11.23, which defines these macros
+means.tab.c:   be removed in 2023, as HPE has promised support for HP-UX 11.23
+means.tab.c:   (aka HP-UX 11i v2) only through the end of 2022; see Table 2 of
+means.tab.c:   <https://h20195.www2.hpe.com/V2/getpdf.aspx/4AA4-7673ENW.pdf>.  */
+means.tab.c:           (YYPTRDIFF_MAXIMUM < YY_CAST (YYSIZE_T, -1)  \
+means.tab.c:            : YY_CAST (YYSIZE_T, -1)))
+means.tab.c:#   define YY_(Msgid) dgettext ("bison-runtime", Msgid)
+means.tab.c:/* Suppress unused-variable warnings by "using" E.  */
+means.tab.c:    _Pragma ("GCC diagnostic ignored \"-Wuninitialized\"")
+means.tab.c:    _Pragma ("GCC diagnostic ignored \"-Wuninitialized\"")              \
+means.tab.c:    _Pragma ("GCC diagnostic ignored \"-Wmaybe-uninitialized\"")
+means.tab.c:    _Pragma ("GCC diagnostic ignored \"-Wuseless-cast\"")
+means.tab.c:   /* Pacify GCC's 'empty if-body' warning.  */
+means.tab.c:       to allow for a few compiler-allocated temporary stack slots.  */
+means.tab.c:# define YYSTACK_GAP_MAXIMUM (YYSIZEOF (union yyalloc) - 1)
+means.tab.c:        YYCOPY (&yyptr->Stack_alloc, Stack, yysize);                    \
+means.tab.c:        Stack = &yyptr->Stack_alloc;                                    \
+means.tab.c:/* YYFINAL -- State number of the termination state.  */
+means.tab.c:/* YYLAST -- Last index in YYTABLE.  */
+means.tab.c:/* YYNTOKENS -- Number of terminals.  */
+means.tab.c:/* YYNNTS -- Number of nonterminals.  */
+means.tab.c:/* YYNRULES -- Number of rules.  */
+means.tab.c:/* YYNSTATES -- Number of states.  */
+means.tab.c:/* YYMAXUTOK -- Last valid token kind.  */
+means.tab.c:/* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
+means.tab.c:   as returned by yylex, with out-of-bounds checking.  */
+means.tab.c:/* YYTRANSLATE[TOKEN-NUM] -- Symbol number corresponding to TOKEN-NUM
+means.tab.c:/* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
+means.tab.c:/* The user-facing name of the symbol whose (internal) number is
+means.tab.c:/* YYTNAME[SYMBOL-NUM] -- String name of the symbol SYMBOL-NUM.
+means.tab.c:#define YYPACT_NINF (-32)
+means.tab.c:#define YYTABLE_NINF (-51)
+means.tab.c:/* YYPACT[STATE-NUM] -- Index in YYTABLE of the portion describing
+means.tab.c:   STATE-NUM.  */
+means.tab.c:     198,     7,    10,     7,     7,    14,   198,     7,    35,   -32,
+means.tab.c:     198,   -32,     1,   -32,   -32,   -32,     4,   -32,     5,   -32,
+means.tab.c:     -32,   -32,    23,   -32,    32,     7,   -32,   -32,   -32,    17,
+means.tab.c:     174,     8,   135,    87,    38,    42,   -15,    56,   -32,   -32,
+means.tab.c:     -32,   -32,   -32,     7,   -32,   -32,    51,   -32,   -32,   106,
+means.tab.c:       7,    69,     7,     7,     7,     7,     7,     7,     7,   -32,
+means.tab.c:     -32,    27,   198,     7,   -32,    60,   -32,    -1,   -32,   -32,
+means.tab.c:     -32,   113,    23,    33,   174,   -32,   -32,   -32,   -32,   -32,
+means.tab.c:     -32,     7,    -2,    -2,    57,    57,    66,    66,    66,   -32,
+means.tab.c:       7,    58,   146,     8,    76,    38,    59,   -32,   -32,    66,
+means.tab.c:      86,   155,   198,   -32,    29,   -32,   -32,   -32,     7,   -32,
+means.tab.c:      68,   -32,   198,   165,   -32,   -32
+means.tab.c:/* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
+means.tab.c:/* YYPGOTO[NTERM-NUM].  */
+means.tab.c:     -32,   -32,   112,   -32,    -5,   -32,    26,   -32,   -32,   -32,
+means.tab.c:     -32,   -31,   -32,   -32,    25,   -32,   -16,    49,   -32,   -32,
+means.tab.c:     -14,    -4,   -32,    -3
+means.tab.c:/* YYDEFGOTO[NTERM-NUM].  */
+means.tab.c:/* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
+means.tab.c:      53,    54,    55,    56,    57,    58,    51,   -49,    52,    53,
+means.tab.c:      54,    55,    56,    57,    58,    51,     0,   -50,    52,    53,
+means.tab.c:      95,    72,    -1,    -1,    11,    -1,    39,    -1,    -1,    23,
+means.tab.c:      27,    28,    29,    37,     9,    -1,    11,    -1,    -1,    -1,
+means.tab.c:      37,    -1,    -1,    -1,    -1,    -1,    -1,    11,    23,    24,
+means.tab.c:      25,    26,    27,    28,    29,    19,    11,    -1,    -1,    23,
+means.tab.c:      25,    26,    27,    28,    29,    11,    -1,    22,    23,    24,
+means.tab.c:      25,    26,    27,    28,    29,    -1,    -1,    23,    24,    25,
+means.tab.c:      26,    27,    28,    29,     6,    -1,     8,    -1,    -1,    -1,
+means.tab.c:      -1,    -1,    14,    15,    -1,    17,    -1,    19,    -1,    21
+means.tab.c:/* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
+means.tab.c:   state STATE-NUM.  */
+means.tab.c:/* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
+means.tab.c:/* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
+means.tab.c:enum { YYENOMEM = -2 };
+means.tab.c:/*-----------------------------------.
+means.tab.c:`-----------------------------------*/
+means.tab.c:/*---------------------------.
+means.tab.c:`---------------------------*/
+means.tab.c:/*------------------------------------------------------------------.
+means.tab.c:| yy_stack_print -- Print the state stack from its BOTTOM up to its |
+means.tab.c:`------------------------------------------------------------------*/
+means.tab.c:/*------------------------------------------------.
+means.tab.c:`------------------------------------------------*/
+means.tab.c:             yyrule - 1, yylno);
+means.tab.c:                       YY_ACCESSING_SYMBOL (+yyssp[yyi + 1 - yynrhs]),
+means.tab.c:                       &yyvsp[(yyi + 1) - (yynrhs)]);
+means.tab.c:/* YYINITDEPTH -- initial size of the parser's stacks.  */
+means.tab.c:/* YYMAXDEPTH -- maximum size the stacks can grow to (effective only
+means.tab.c:   if the built-in stack extension method is used).
+means.tab.c:   evaluated with infinite-precision integer arithmetic.  */
+means.tab.c:/*-----------------------------------------------.
+means.tab.c:`-----------------------------------------------*/
+means.tab.c:/*----------.
+means.tab.c:`----------*/
+means.tab.c:#define YYPOPSTACK(N)   (yyvsp -= (N), yyssp -= (N))
+means.tab.c:/*------------------------------------------------------------.
+means.tab.c:| yynewstate -- push a new state, which is found in yystate.  |
+means.tab.c:`------------------------------------------------------------*/
+means.tab.c:/*--------------------------------------------------------------------.
+means.tab.c:| yysetstate -- set current state (the top of the stack) to yystate.  |
+means.tab.c:`--------------------------------------------------------------------*/
+means.tab.c:  if (yyss + yystacksize - 1 <= yyssp)
+means.tab.c:      YYPTRDIFF_T yysize = yyssp - yyss + 1;
+means.tab.c:      yyssp = yyss + yysize - 1;
+means.tab.c:      yyvsp = yyvs + yysize - 1;
+means.tab.c:      if (yyss + yystacksize - 1 <= yyssp)
+means.tab.c:/*-----------.
+means.tab.c:`-----------*/
+means.tab.c:  /* YYCHAR is either empty, or end-of-input, or a valid lookahead.  */
+means.tab.c:      yyn = -yyn;
+means.tab.c:    yyerrstatus--;
+means.tab.c:/*-----------------------------------------------------------.
+means.tab.c:| yydefault -- do the default action for the current state.  |
+means.tab.c:`-----------------------------------------------------------*/
+means.tab.c:/*-----------------------------.
+means.tab.c:| yyreduce -- do a reduction.  |
+means.tab.c:`-----------------------------*/
+means.tab.c:  yyval = yyvsp[1-yylen];
+means.tab.c:                                  { (yyval.stmtl) = stmt_append_list((yyvsp[-1].stmtl), (yyvsp[0].sptr)); }
+means.tab.c:                                  { (yyval.sptr) = (yyvsp[-1].sptr); }
+means.tab.c:                                  { (yyval.sptr) = (yyvsp[-1].sptr); }
+means.tab.c:                                  { (yyval.sptr) = stmt_block((yyvsp[-1].stmtl)); }
+means.tab.c:        { (yyval.sptr) = stmt_assign((yyvsp[-3].sval), (yyvsp[0].eptr), (yyvsp[-1].ival)); }
+means.tab.c:        { (yyval.sptr) = stmt_assign((yyvsp[-5].sval), ev_list(arglist_append_tail(arglist_new((yyvsp[0].eptr)), (yyvsp[-2].argl))), (yyvsp[-3].ival)); }
+means.tab.c:                               { (yyval.sptr) = stmt_return(arglist_new((yyvsp[-1].eptr))); }
+means.tab.c:                               { (yyval.sptr) = stmt_return((yyvsp[-1].argl)); }
+means.tab.c:        { (yyval.sptr) = stmt_if((yyvsp[-2].eptr), (yyvsp[0].sptr), NULL); }
+means.tab.c:        { (yyval.sptr) = stmt_if((yyvsp[-4].eptr), (yyvsp[-2].sptr), (yyvsp[0].sptr)); }
+means.tab.c:        { (yyval.sptr) = stmt_while((yyvsp[-1].eptr), (yyvsp[0].stmtl)); }
+means.tab.c:        { (yyval.sptr) = stmt_while(ev_binop(STAYS, (yyvsp[-3].eptr), (yyvsp[-1].eptr)), (yyvsp[0].stmtl)); }
+means.tab.c:                                  { (yyval.stmtl) = (yyvsp[-1].stmtl); }
+means.tab.c:          defining_scope = scope_new((yyvsp[-3].sval), defining_scope);
+means.tab.c:          defining_scope = (yyvsp[-1].scope);          /* restore */
+means.tab.c:          (yyval.sptr) = stmt_means((yyvsp[-5].sval), (yyvsp[-4].pinfo), (yyvsp[0].sptr), lex);
+means.tab.c:		diagnose(DIAG_DEBUG, DBG_GRAMMAR, "yp1", yylineno, 0, "%s (default)", (yyvsp[-2].sval));
+means.tab.c:		(yyval.pinfo) = param_from_decl((yyvsp[-2].sval), (yyvsp[0].eptr), 1, defining_scope);
+means.tab.c:				 "%s (required)", (yyvsp[-3].sval));
+means.tab.c:		(yyval.pinfo) = param_from_decl((yyvsp[-3].sval), (yyvsp[0].eptr), 0, defining_scope);
+means.tab.c:                            { (yyval.pinfo) = param_link((yyvsp[-2].pinfo), (yyvsp[0].pinfo)); }
+means.tab.c:                                  { (yyval.eptr) = (yyvsp[-2].eptr); }
+means.tab.c:        { (yyval.argl) = arglist_append_tail(arglist_new((yyvsp[0].eptr)), (yyvsp[-2].argl)); }
+means.tab.c:        { (yyval.sptr) = stmt_call((yyvsp[-1].sval), (yyvsp[0].argl)); }
+means.tab.c:        { (yyval.eptr) = ev_call((yyvsp[-1].sval), (yyvsp[0].argl)); }
+means.tab.c:        { (yyval.argl) = arglist_append_tail(arglist_new((yyvsp[0].eptr)), (yyvsp[-2].argl)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(PLUS, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(MINUS, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(TIMES, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(OVER, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(LOGICAL_AND, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(LOGICAL_OR, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                              { (yyval.eptr) = ev_binop(EXCLUSIVE_OR, (yyvsp[-2].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                                                  { (yyval.eptr) = ev_binop((yyvsp[-1].ival), (yyvsp[-3].eptr), (yyvsp[0].eptr)); }
+means.tab.c:                                  { (yyval.eptr) = (yyvsp[-2].eptr); }
+means.tab.c:  YY_SYMBOL_PRINT ("-> $$ =", YY_CAST (yysymbol_kind_t, yyr1[yyn]), &yyval, &yyloc);
+means.tab.c:    const int yylhs = yyr1[yyn] - YYNTOKENS;
+means.tab.c:/*--------------------------------------.
+means.tab.c:| yyerrlab -- here on detecting error.  |
+means.tab.c:`--------------------------------------*/
+means.tab.c:/*---------------------------------------------------.
+means.tab.c:| yyerrorlab -- error raised explicitly by YYERROR.  |
+means.tab.c:`---------------------------------------------------*/
+means.tab.c:/*-------------------------------------------------------------.
+means.tab.c:| yyerrlab1 -- common code for both syntax error and YYERROR.  |
+means.tab.c:`-------------------------------------------------------------*/
+means.tab.c:/*-------------------------------------.
+means.tab.c:| yyacceptlab -- YYACCEPT comes here.  |
+means.tab.c:`-------------------------------------*/
+means.tab.c:/*-----------------------------------.
+means.tab.c:| yyabortlab -- YYABORT comes here.  |
+means.tab.c:`-----------------------------------*/
+means.tab.c:/*-----------------------------------------------------------.
+means.tab.c:| yyexhaustedlab -- YYNOMEM (memory exhaustion) comes here.  |
+means.tab.c:`-----------------------------------------------------------*/
+means.tab.c:/*----------------------------------------------------------.
+means.tab.c:| yyreturnlab -- parsing is finished, clean up and return.  |
+means.tab.c:`----------------------------------------------------------*/
+mstring.c:	return m ? m->refcount : 0;
+mstring.c:	return m ? m->data : NULL;
+mstring.c:		m->data = strdup(s);
+mstring.c:		m->len  = strlen(m->data);
+mstring.c:		m->size = m->len + 1;
+mstring.c:		m->refcount = 0; /* going to increment it right now */
+mstring.c:		         (void *) m, who, m->refcount);
+mstring.c:		if ((--m->refcount) <= 0)
+mstring.c:			if(m->refcount < 0)
+mstring.c:				diagnose(DIAG_WARNING,DBG_MSTRING,"mf",0,0,"free on refcount %d", m->refcount);
+mstring.c:				for (struct refhist *h = m->history; h; h = h->prev)
+mstring.c:					diagnose(DIAG_DEBUG,DBG_MSTRING,"mf", 0,0,"  held by %s\n", h->who);
+mstring.c:			struct refhist *h = m->history;
+mstring.c:				struct refhist *next = h->prev;
+mstring.c:			if(m->data)
+mstring.c:				free(m->data);
+mstring.c:		h->who  = who;
+mstring.c:		h->prev = m->history;
+mstring.c:		m->history = h;
+mstring.c:		m->refcount++;
+mstring.c:	if(m) ret = m->data;
+mstring.c:	if(m) ret = m->len;
+mstring.c:	if (!m || !m->data)
+mstring.c:		if (n > m->len) n = m->len;  /* stay inside len, hence inside size */
+mstring.c:		ret = mstring_new(m->data + n, "rest");   /* copies [n, len) */
+mstring.c:	if (!m || !m->data)
+mstring.c:		if (n > m->len) n = m->len;          /* stay inside len, hence inside size */
+mstring.c:		ret = mstring_new(m->data + n, "mstring_split");   /* copies [n, len) */
+mstring.c:		m->data[n] = '\0';                   /* truncate original in place */
+mstring.c:		m->len = n;
+mstring.c:	int need = m->len + extralen + 1;          /* including NUL */
+mstring.c:	if (need > m->size)
+mstring.c:		int newsize = m->size > 0 ? m->size : 1;
+mstring.c:		char *p = realloc(m->data, newsize);
+mstring.c:		m->data = p;
+mstring.c:		m->size = newsize;
+mstring.c:	memcpy(m->data + m->len, extra, extralen + 1);
+mstring.c:	m->len += extralen;
+mstring.c:	int need = m->len + extralen + 1;          /* including NUL */
+mstring.c:	if (need > m->size)
+mstring.c:		int newsize = m->size > 0 ? m->size : 1;
+mstring.c:		char *p = realloc(m->data, newsize);
+mstring.c:		m->data = p;
+mstring.c:		m->size = newsize;
+mstring.c:	memmove(m->data + extralen, m->data, m->len + 1);  /* shift right */
+mstring.c:	memcpy(m->data, extra, extralen);                    /* write at front */
+mstring.c:	m->len += extralen;
+mstring.c:	if (!hay || !needle || mstring_len(needle) == 0) return -1;
+mstring.c:	return p ? (int)(p - h) : -1;
+params.c:	p->name = strdup(name);
+params.c:	p->vtype = init.vtype;
+params.c:	p->init = Value_Copy(init);   /* store the compile-time value */
+params.c:	p->required = 0;
+params.c:	p->next = NULL;
+params.c:struct value init;          compile-time default
+params.c:		         "[(%d) p:%s [def:%s] n:%p %s %s]", (int) p->vtype, p->name,
+params.c:		         p->init, p->next, (p->required?"required":"default"), (p->is_rest?"rest":"not rest"));
+params.c:	while (tail->next)
+params.c:		tail = tail->next;
+params.c:	tail->next = p;
+params.c:		p->is_rest = 1;
+params.c:	p->required = !has_default;
+params.c:	while (tail->next)
+params.c:		tail = tail->next;
+params.c:	tail->next = p;
+params.c:	p->required = required;
+params.c:	for (struct param *q = list; q; q = q->next)
+params.c:		if (q->is_rest)
+params.c:	while (tail->next)
+params.c:		tail = tail->next;
+params.c:	tail->next = p;
+params.c:		struct param *n = list->next;
+params.c:		free(list->name);
+params.c:	return((a)?(a->expr):(NULL));
+params.c:	return((a)?(a->next):(NULL));
+params.c:	a->expr = e;
+params.c:	a->next = NULL;
+params.c:        struct argnode *next = n->next;
+params.c:        /* free_expr(n->expr);    */ 
+params.c:	while (t->next)
+params.c:		t = t->next;
+params.c:	t->next = n;
+params.c:		while (t->next)
+params.c:			t = t->next;
+params.c:		t->next = arglist_tail;
+params.c:	while (donkey->next)
+params.c:		donkey = donkey->next;
+params.c:	for(ret = 0; donkey; donkey=donkey->next)
+params.c:	for (p = f->params, pos = 0; p && result.code == MATCH_OK; p = p->next, pos++)
+params.c:		if (p->required && pos >= argc)
+params.c:		else if (pos < argc && !p->is_rest)
+params.c:			enum vtype want = p->vtype;
+params.c:	if (!mi->failed)
+params.c:		         mi->code == MATCH_TOO_FEW  ? "too few arguments" :
+params.c:		         mi->code == MATCH_TOO_MANY ? "too many arguments" :
+params.c:	const char *want = Value_TypeName(mi->failed->vtype);
+params.c:	if (mi->got == T_UNTYPED)
+params.c:		         name, want, mi->argc);
+params.c:		         name, want, Value_TypeName(mi->got));
+params.c:		for (p = f->params; p && i < func_param_count(f); p = p->next, i++)
+params.c:			enum vtype want = p->vtype;
+params.c:				v = Value_Copy(p->init);
+params.c:			if (p->is_rest)
+params.c:				         "type mismatch for %s", p->name ? p->name : "?");
+params.c:			sym_find_in_scope_or_create(p->name, v, scope);
+symlist.c:	s->name = name ? strdup(name) : NULL;
+symlist.c:	while (p->next)
+symlist.c:		p = p->next;
+symlist.c:	p->next = node;
+symlist.c:	for (struct sym *p = list; p; p = p->next)
+symlist.c:		if (p->name && strcmp(p->name, name) == 0)
+symlist.c:		struct sym *next = list->next;
+symlist.c:		free(list->name);
+symtab.c:	s->name = strdup((char *) name);
+symtab.c:	s->emit_prefixx = NULL;
+symtab.c:	s->outer = outer;
+symtab.c:	s->activation = NULL;
+symtab.c:	for (; s; s = s->outer, depth++)
+symtab.c:		        (s->name ? s->name : "?"),  (void *)s);
+symtab.c:		if (s->activation)
+symtab.c:			        s->activation->name ? s->activation->name : "?",
+symtab.c:			        (void *)s->activation);
+symtab.c:		for(sym = s->syms; sym && n > 0; sym=sym->next,n--) /* just print n syms */
+symtab.c:	return (scope ? scope->syms : NULL);
+symtab.c:	return (scope ? scope->activation : NULL);
+symtab.c:		scope->activation = act; /* it's ok for act to be NULL */
+symtab.c:	return (scope ? scope->outer : NULL);
+symtab.c:		sym->name = strdup(name);
+symtab.c:		sym->next = scope->syms;   /* scope now owns it */
+symtab.c:		scope->syms = sym;
+symtab.c:     /*    fprintf(stderr, "scope_free %p name=%p", (void *)s, (void *)s->name); 
+symtab.c:     *   if (s->name)
+symtab.c:     *       fprintf(stderr, " '%s'", s->name);
+symtab.c:        free(s->name);
+symtab.c:        free(s->emit_prefixx);
+symtab.c:        sym_free(s->syms);
+symtab.c:    accumulate(s->outer, acc);               /* walk to global first */
+symtab.c:    if (s->name)
+symtab.c:        mstring_append(s->name, acc);
+symtab.c:		if (!s->emit_prefixx) 
+symtab.c:			s->emit_prefixx = strdup((char *) mstring_cstr(t));
+symtab.c:    ret = mstring_new(s->emit_prefixx,"sep"); /* caller frees fresh copy */
+symtab.c:    accumulate(s ? s->outer : NULL, acc);
+symtab.c:		if(sym->name) free(sym->name);		
+symtab.c:		Value_Free(sym->val, "sym_free");
+symtab.c:		if(sym->next) sym_free(sym->next);		
+symtab.c:		ret = s->vtype;
+symtab.c:		s->vtype = t; 
+symtab.c:	if(s->vtype != s->val.vtype)
+symtab.c:		diagnose(DIAG_DEBUG, DBG_SYMTAB, "ssvt", 0,0, "%s->vtype '%s' != %s->val.vtype '%s'", 
+symtab.c:				s->name, Value_TypeName(s->vtype), s->name, Value_TypeName(s->val.vtype));
+symtab.c:		sym->vtype = vt;
+symtab.c:		sym->val.vtype = vt;
+symtab.c:	if (vt != sym->val.vtype)
+symtab.c:		diagnose(DIAG_WARNING,DBG_SYMTAB,"ssv",0,0,"sym vtype %d sym->val.type %d",
+symtab.c:			vt, sym->val.vtype);
+symtab.c:		ret = s->val;
+symtab.c:		s->val = v; 
+symtab.c:	         name, (void *)scope, scope->name ? scope->name : "?");
+symtab.c:	if (existing && existing->vtype == T_FUNC)
+symtab.c:		f->next_overload = existing->func;
+symtab.c:		existing->func = f;
+symtab.c:		sym->name = strdup(name);
+symtab.c:		sym_set_value_type(T_FUNC, sym); /* just sym->vtype, not sym->val.vtype */
+symtab.c:		sym->func = f;
+symtab.c:		sym->next = scope->syms;
+symtab.c:		scope->syms = sym;
+symtab.c:		for (s = scope->syms; s; s = s->next)
+symtab.c:			if (strcmp(s->name, name) == 0)
+symtab.c:		for (; scope; scope = scope->outer)
+symtab.c:			if(scope->activation) 
+symtab.c:				sym = sym_find_in_scope(name, scope->activation);
+symtab.c:	         "find %s in %p -> %p", name, (void *)scope, (void *)s);
+symtab.c:		ret = s->func;
+symtab.c:		s->name = strdup(name);
+symtab.c:		s->next = scope->syms;
+symtab.c:		scope->syms = s;
+symtab.c:	if (s && Value_IsConstant(&(s->val)))
+symtab.c:		Value_Free(s->val, "sym_set_value");
+symtab.c:		s->val = Value_Copy(v);
+symtab.c:		s->vtype = Value_Type(v);
+symtab.c:	if (s) s->gen.declared = 0;
+symtab.c:	if (s) s->gen.declared = id;   /* C: 1; LLVM: alloca id; asm: stack slot */
+symtab.c:	return s && s->gen.declared;   /* non-zero means already allocated */
+test-equal.c:/* test-equal.c */
+test-equal.c:    a = Value_Number(-5);
+test-equal.c:    b = Value_Number(-5);
+test-equal.c:    check("empty != non-empty", !Value_Equal(a, b));
+test-equal.c:    /* list vs non-list */
+test-lists.c:/* test-list.c */
+test-lists.c:	/* ---------- list_new ---------- */
+test-lists.c:	/* ---------- list_append / push / insert ---------- */
+test-lists.c:	/* ---------- list_length ---------- */
+test-lists.c:	/* ---------- list_first / list_last on empty ---------- */
+test-lists.c:	/* ---------- list_pop ---------- */
+test-lists.c:	/* ---------- list_split ---------- */
+test-lists.c:	check("pre-split: length 3", list_length(s) == 3);
+test-lists.c:	/* ---------- list_rest ---------- */
+test-lists.c:	/* rest of single-element list → empty */
+test-lists.c:	/* ---------- list_copy ---------- */
+test-lists.c:	/* ---------- list_equal ---------- */
+test-lists.c:	/* ---------- list_find ---------- */
+test-lists.c:	check("find: missing is 0", list_find(z, s) == -1);
+test-lists.c:	/* ---------- node accessors ---------- */
+test-lists.c:	/* list_next via the node-level API */
+test-lists.c:	/* ---------- refcount ---------- */
+test-lists.c:	/* ---------- list_free on empty ---------- */
+test-mstring.c:/* test-value.c */
+test-mstring.c:		/* --- reference counting --- */
+test-mstring.c:	mstring_append("-x", a);
+test-mstring.c:	      !strcmp(mstring_cstr(b), "base-x"));
+test-params.c:/* test-params.c — unit tests for params.c/h */
+test-params.c:	while (p) { n++; p = p->next; }
+test-params.c:	f->params = params;
+test-params.c:	f->param_count = count_params(params);
+test-params.c:	/* ---------- param_new ---------- */
+test-params.c:	check("param_new: name", p && strcmp(p->name, "n") == 0);
+test-params.c:	check("param_new: vtype NUMBER", p && p->vtype == T_NUMBER);
+test-params.c:	check("param_new: required 0", p && p->required == 0);
+test-params.c:	check("param_new: is_rest 0", p && p->is_rest == 0);
+test-params.c:	check("param_new: next NULL", p && p->next == NULL);
+test-params.c:	/* ---------- param_append ---------- */
+test-params.c:	check("append: first name a", list && strcmp(list->name, "a") == 0);
+test-params.c:	check("append: second name b", list && list->next &&
+test-params.c:	      strcmp(list->next->name, "b") == 0);
+test-params.c:	check("append: second vtype WORD", list && list->next &&
+test-params.c:	      list->next->vtype == T_WORD);
+test-params.c:	/* ---------- param_link ---------- */
+test-params.c:	check("link: order x then y", list && list->next &&
+test-params.c:	      strcmp(list->name, "x") == 0 &&
+test-params.c:	      strcmp(list->next->name, "y") == 0);
+test-params.c:	/* ---------- params_match: exact ---------- */
+test-params.c:	p->required = 1;
+test-params.c:	/* ---------- params_match: optional ---------- */
+test-params.c:	/* ---------- params_match: rest ---------- */
+test-params.c:	p->is_rest = 1;
+test-params.c:	/* ---------- bind_fixed_params ---------- */
+test-params.c:	p->required = 1;
+test-params.c:	/* ---------- arglist helpers ---------- */
+test-params.c:	check("arglist_append: has next", donkey && donkey->next != NULL);
+test-params.c:	check("argnode_next: works", argnode_next(donkey) == donkey->next);
+test-print.c:/* test-print.c */
+test-print.c:    char tmp[] = "/tmp/means-print-XXXXXX";
+test-print.c:    if (fd < 0) return -1;
+test-print.c:    if (!stdout) { close(fd); unlink(tmp); stdout = old; return -1; }
+test-print.c:    if (!f) { unlink(tmp); return -1; }
+test-print.c:    v = Value_Number(-7);
+test-print.c:    check("negative prints -7", out && strcmp(out, "-7") == 0);
+test-symtab.c:/* test-symtab.c — unit tests for symtab.c/h */
+test-symtab.c:	/* ---------- scope_new / scope_free ---------- */
+test-symtab.c:	check("scope_new: name", g && g->name && strcmp(g->name, "global") == 0);
+test-symtab.c:	check("scope_new: outer NULL", g && g->outer == NULL);
+test-symtab.c:	check("scope_new: empty syms", g && g->syms == NULL);
+test-symtab.c:	/* ---------- sym_set_value / sym_find / sym_value ---------- */
+test-symtab.c:	check("set/find: name", s && strcmp(s->name, "answer") == 0);
+test-symtab.c:	/* ---------- nested scopes ---------- */
+test-symtab.c:	/* ---------- functions ---------- */
+test-symtab.c:	check("function symbol type", s && s->vtype == T_FUNC);
+test-symtab.c:	/* ---------- null safety ---------- */
+test-value.c:/* test-value.c */
+test-value.c:    /* ---------- creators + Is* / As* ---------- */
+test-value.c:    Value_Free(v);          /* no-op for simple types, but safe */
+test-value.c:    check("word AsWord non-NULL", mw != NULL);
+test-value.c:        check("list AsList non-NULL", got != NULL);
+test-value.c:        check("list head non-NULL", list_head(got) != NULL);
+test-value.c:    /* ---------- Value_Copy / Value_Free ---------- */
+test-value.c:    /* simple types: copy is bitwise, free is no-op */
+value.c:	/* DEBUG: double-free risk if caller also frees */
+value.c:		switch(v->vtype)
+value.c:				printf("%ld", v->ival);
+value.c:				printf("%g", (double)v->fval);
+value.c:				printf("%s", (v->ival ? "true" : "false"));
+value.c:				printf("%s", mstring_cstr(v->mval));
+value.c:				printed += (mstring_len(v->mval) > 0?1:0);
+value.c:				printed += print_list(v->lval);
+value.c:				snprintf(buf, n, "{fn:%s}", v.fnval && v.fnval->name ? v.fnval->name : "?");
+value.c:*						 v.inst && v.inst->type && v.inst->type->name
+value.c:*							 ? v.inst->type->name : "?");
+value.c:int Value_IsConstant(const struct value *v) { return v && v->is_const; } /* def */
+value.c:	{ if (v) v->is_const = 1; }
+value.c:		return((const char *) mstring_cstr(v->mval));
+value.c:		r.ival = Value_AsNumber(a) - Value_AsNumber(b);
+value.c:		r.fval = as_double(a) - as_double(b);
