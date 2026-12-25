@@ -25,6 +25,10 @@ static struct mstring *emit_mstring_stmt_while( struct stmt *s, struct scope *sc
 static struct mstring *emit_mstring_stmt_if( struct stmt *s, struct scope *scope, struct mstring *);
 struct mstring *emit_arglist(struct argnode *arglist, struct scope *scope);
 static void emit_params(struct func *f, struct scope *scope, struct mstring *ret);
+/* These are the only things that know how to build emitnames.  */
+struct mstring *emit_id_for_func(const struct func *f);
+struct mstring *emit_id_for_var(const char *name, const struct scope *defining_scope);
+struct mstring *emit_prefix_for_scope(const struct scope *s);
 /* static struct mstring *full_emit_name(struct func *f); */
 
 void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
@@ -100,7 +104,7 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope, struct mstring *
 					break;
 				case ST_RETURN:
 					{
-					struct argnode *args = s->args;
+					struct argnode *args = stmt_args(s);
 					if (!args)
 						{
 						diagnose(DIAG_DEBUG, DBG_EMIT, "es-str1", 0, 0, 
@@ -108,10 +112,10 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope, struct mstring *
 						mstring_append("return Value_Empty();\n", ret);
 						break;
 						}
-					if (args->next == NULL)
+					if (argnode_next(args) == NULL)
 						{
 						/* single value: return it directly */
-						t = emit_expr(args->expr, scope);
+						t = emit_expr(argnode_expr(args), scope);
 						mstring_append("return ", ret);
 						mstring_append(mstring_cstr(t), ret);
 						mstring_append(";\n", ret);
@@ -162,65 +166,70 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope, struct mstring *
 	return(ret);
 	}
 
-
+/*
+* These are the only things that know how to build emitnames.
+*/
+struct mstring *emit_id_for_func(const struct func *f);
+struct mstring *emit_id_for_var(const char *name, const struct scope *defining_scope);
+struct mstring *emit_prefix_for_scope(const struct scope *s);
 
 
 static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *scope, struct mstring *locals)
 	{
+	struct value v;
 	struct mstring *ret = mstring_new("", "emsa");
 	struct mstring *varname = mstring_new("", "emsa");
-	struct sym *sym = sym_find_in_scope(s->name, scope);
+	struct sym *sym = sym_find_in_scope(stmt_name(s), scope);
 	struct mstring *prefix = scope_emit_prefix(scope);
-	if (sym && sym_is_allocated(sym) && Value_IsConstant(&sym->val))
+	if (sym && sym_is_allocated(sym) && (v = sym_value(sym),Value_IsConstant(&v)))
 		{
 		diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0,
 		         "cannot assign to constant '%s'", s->name);
 		mstring_append("/* rejected assignment to constant */\n", ret);
-		mstring_free(prefix, "emsa");
-		mstring_free(varname, "emsa");
-		return ret;
 		}
-	/* build the mangled name */
-	if (mstring_len(prefix))
-		mstring_append(mstring_cstr(prefix), varname);
-	mstring_append(s->name, varname);
-	/* first sight of this name: declare it */
-	if (!sym || !sym_is_allocated(sym))
+	else
 		{
-		if (!sym)
+		/* build the mangled name */
+		if (mstring_len(prefix))
+			mstring_append(mstring_cstr(prefix), varname);
+		mstring_append(stmt_name(s), varname);
+		/* first sight of this name: declare it */
+		if (!sym || !sym_is_allocated(sym))
 			{
-			sym = scope_insert(s->name, scope);
+			if (!sym)
+				{
+				sym = scope_insert(stmt_name(s), scope);
+				} 
+			/* top-level names go to file scope; everything else to the function accumulator */
+			struct mstring *decls = (scope_outer(scope) == NULL) ? global_declares : locals;
+			mstring_append(stmt_is_const(s) ? "const struct value " : "struct value ", decls);
+			mstring_append(mstring_cstr(varname), decls);
+			mstring_append(" = Value_Empty();\n", decls);
+			if (stmt_is_const(s))
+				{
+				struct value v = Value_Empty();
+				Value_Set_Constant(&v);
+				/* sym_set_value(v, sym); FIXME */ sym->val = v;
+				}
 			}
-		/* top-level names go to file scope; everything else to the function accumulator */
-		struct mstring *decls = (scope->outer == NULL) ? global_declares : locals;
-		mstring_append(stmt_is_const(s) ? "const struct value " : "struct value ", decls);
-		mstring_append(mstring_cstr(varname), decls);
-		mstring_append(" = Value_Empty();\n", decls);
-		sym_mark_allocated(sym, 1);
-		if (stmt_is_const(s))
-			{
-			struct value v = Value_Empty();
-			Value_Set_Constant(&v);
-			sym->val = v;
-			}
+		if(sym) sym_mark_allocated(sym, 1);
+		/* the assignment itself always goes to the statement stream */
+		mstring_append(mstring_cstr(varname), ret);
+		mstring_append(" = ", ret);
+		struct mstring *rhs = emit_expr(s->expr, scope);
+		if (rhs)
+			mstring_append(mstring_cstr(rhs), ret);
+		else {
+			diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0, "%s no rhs", s->name);
+			mstring_append("Value_Empty()", ret);
 		}
-	/* the assignment itself always goes to the statement stream */
-	mstring_append(mstring_cstr(varname), ret);
-	mstring_append(" = ", ret);
+		mstring_free(rhs, "emsa");
+		mstring_append(";\n", ret);
+		}
+	mstring_free(varname, "emsa");
 	mstring_free(prefix, "emsa");
-
-    struct mstring *rhs = emit_expr(s->expr, scope);
-    if (rhs)
-        mstring_append(mstring_cstr(rhs), ret);
-    else {
-        diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0, "%s no rhs", s->name);
-        mstring_append("Value_Empty()", ret);
-    }
-    mstring_free(rhs, "emsa");
-    mstring_free(varname, "emsa");
-    mstring_append(";\n", ret);
     return ret;
-}
+	}
 
 static void emit_params(struct func *f, struct scope *scope, struct mstring *ret) /* def */
 {
@@ -324,7 +333,7 @@ static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *sco
 		mstring_append(mstring_cstr(prefix), cname);
 		}
 	mstring_append(f->emit_name, cname);
-	struct scope *body_scope = scope_new(mstring_cstr(cname), f->lexical_scope);
+	struct scope *body_scope = scope_new(f->name, f->lexical_scope);
 	/* common signature: "struct value NAME(params)" */
 	struct mstring *sig = mstring_new("struct value ", "emsm");
 	mstring_append(mstring_cstr(cname), sig);
@@ -341,8 +350,7 @@ static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *sco
 	mstring_append(" /* def */\n{\n", ret);
 	mstring_free(sig, "emsm");
 	/* bind parameters so the body sees them as already allocated */
-	
-	 for (struct param *p = f->params; p; p = p->next)
+	for (struct param *p = f->params; p; p = p->next)
 		{
 	 	struct sym *sy = scope_insert(p->name, body_scope);
 		if (sy)
@@ -353,16 +361,16 @@ static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *sco
 		else 
 			diagnose(DIAG_ERROR, DBG_EMIT, "emsm", s->line, 0, "cannot scope_insert %s", p->name);
 		}
-	
 	struct mstring *bs = emit_stmts(f->body, body_scope, locals);
 	if (bs)
 		{
-		mstring_append_fmt("%s\n", ret, mstring_cstr(locals));
+		mstring_append_fmt("/*{ locals*/\n%s/*locals }*/\n", ret, mstring_cstr(locals));
 		mstring_append(mstring_cstr(bs), ret);
 		mstring_free(bs, "emsm");
 		}
 	mstring_append("\n}\n", ret);
 	mstring_free(cname, "emsm");
+	mstring_free(locals, "emsm");
 	return ret;
 	}
 

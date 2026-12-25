@@ -128,7 +128,7 @@ call_func(const char *name, struct argnode *args, struct scope *scope) /* def */
 			for (int i = 0; i < argc; i++)
 				list_append(argv[i], Value_AsList(arguments));
 			}
-		sym_set_value("arguments", arguments, local);
+		sym_find_in_scope_or_create("arguments", arguments, local);
 		if (func_param_count(f) > 0)
 			bind_fixed_params(f, arguments, local);
 		if (func_builtin(f))
@@ -310,7 +310,7 @@ exec_stmts(struct stmt *s, struct scope *scope) /* def */
 				{
 				struct value v = eval_expr(stmt_expr(s), scope);
 				if (stmt_is_const(s)) Value_Set_Constant(&v);
-				sym_set_value(stmt_name(s), v, scope);
+				sym_find_in_scope_or_create(stmt_name(s), v, scope);
 				Value_Free(v, "ST_ASSIGN");
 				break;
 				}

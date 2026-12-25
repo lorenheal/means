@@ -26,7 +26,7 @@ struct scope
 	{
 	char         *name;        /* debugging only */
 	char         *emit_snname;   /* appended to nested function/variable names in emitter */
-	char         *emit_prefix; /* cached name found by scope_emit_prefix in emitter */
+	char         *emit_prefixx; /* cached name found by scope_emit_prefix in emitter */
 	struct sym   *syms;        /* symbol table */
 	struct scope *activation;  /* runtime; set while this scope's function runs */
 	struct scope *outer;       /* enclosing scope, null at global  */
@@ -51,7 +51,7 @@ struct sym  *scope_insert(const char *name, struct scope *scope);
 struct sym   *sym_find_in_scope(const char *name, struct scope *scope);
 struct sym   *sym_find(const char *name, struct scope *scope);
 struct sym   *sym_lookup_or_create(const char *name, struct scope *scope);
-void          sym_set_value(const char *name, struct value v, struct scope *scope);
+void          sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scope);
 /* manage allocated union */
 void sym_mark_unallocated(struct sym *s);   /* called from sym_new */
 void sym_mark_allocated(struct sym *s, int id);     /* C: just sets the flag to 1 */

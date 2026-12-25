@@ -334,7 +334,7 @@ bind_fixed_params(struct func *f, struct value arguments, struct scope *scope) /
 				Value_Free(cur, "bind_fixed_params:cur3");
 				return;
 				}
-			sym_set_value(p->name, v, scope);
+			sym_find_in_scope_or_create(p->name, v, scope);
 			Value_Free(v, "bind_fixed_params:v3");
 			}
 		Value_Free(cur, "bind_fixed_params:cur4");

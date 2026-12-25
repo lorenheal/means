@@ -15,14 +15,16 @@ static struct sym *sym_new(void);
 struct scope *
 scope_new(const char *name, struct scope *outer) /* def */
 	{
-	struct scope *s = calloc(1, sizeof *s);
+	if(!name)
+		{
+		diagnose(DIAG_FATAL, DBG_SYMTAB,"scn", 0, 0, "scope needs a name");
+		}	struct scope *s = calloc(1, sizeof *s);
 	if (!s)
 		{
-		diagnose(DIAG_ERROR, DBG_SYMTAB,"scn", 0, 0, "out of memory");
-		exit(1);
+		diagnose(DIAG_FATAL, DBG_SYMTAB,"scn", 0, 0, "out of memory");
 		}
-	s->name = name ? strdup((char *) name): NULL;
-	s->emit_prefix = NULL;
+	s->name = strdup((char *) name);
+	s->emit_prefixx = NULL;
 	s->outer = outer;
 	s->activation = NULL;
 	return s;
@@ -44,7 +46,8 @@ void dump_chain(const char *where, struct scope *s, int depth)
 		for(sym = s->syms; sym && n > 0; sym=sym->next,n--) /* just print n syms */
 			{
 			char buf[24];
-			fprintf(out, "%s", value_fmt(buf,24,sym_value(sym)));
+			struct value v = sym_value(sym);
+			fprintf(out, "%s:%d", value_fmt(buf,24,v), sym_is_allocated(sym));
 			}
 		fputc('\n', out);
 		}
@@ -101,7 +104,7 @@ void scope_free(struct scope *s)
      *   fprintf(stderr, "\n");
 	 */
         free(s->name);
-        free(s->emit_prefix);
+        free(s->emit_prefixx);
         sym_free(s->syms);
         free(s);
     }
@@ -120,14 +123,22 @@ static void accumulate(struct scope *s, struct mstring *acc)
     }
 
 struct mstring *scope_emit_prefix(struct scope *s) /* def */ /* probably goes in symtab.c */
-{
-    if (!s->emit_prefix) {
-        struct mstring *t = full_emit_prefix(s);
-        s->emit_prefix = strdup((char *) mstring_cstr(t));
-        mstring_free(t, "sep");
-    }
-    return(mstring_new(s->emit_prefix,"sep")); /* caller frees fresh copy */
-}
+	{
+	struct mstring *ret = NULL;
+	if(s)
+		{
+		if (!s->emit_prefixx) 
+			{
+			struct mstring *t = full_emit_prefix(s);
+			s->emit_prefixx = strdup((char *) mstring_cstr(t));
+			mstring_free(t, "sep");
+			}
+		}
+	else
+		diagnose(DIAG_FATAL,DBG_EMIT,"sep",0,0,"Null scope");
+    ret = mstring_new(s->emit_prefixx,"sep"); /* caller frees fresh copy */
+	return(ret);
+	}
 
 struct mstring *full_emit_prefix(struct scope *s) /* def */
 {
@@ -240,7 +251,7 @@ sym_find_function(const char *name, struct scope *scope) /* def */
 	}
 
 void
-sym_set_value(const char *name, struct value v, struct scope *scope) /* def */
+sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scope) /* def */
 	{
 	struct sym *s = sym_find_in_scope(name, scope);
 	if(name && strcmp("x", name) == 0)

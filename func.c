@@ -143,7 +143,7 @@ func_define(const char *name, struct param *params, struct stmt *body, struct sc
 			         "%s: parameter after rest parameter", name);
 			break;
 			}
-		sym_set_value(p->name, p->init, local);   /* default, else exemplar */
+		sym_find_in_scope_or_create(p->name, p->init, local);   /* default, else exemplar */
 		if (p->is_rest)
 			saw_rest = 1;
 		n++;
