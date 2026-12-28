@@ -30,18 +30,12 @@ struct mstring *emit_id_for_func(const struct func *f);
 struct mstring *emit_id_for_var(const char *name, const struct scope *defining_scope);
 struct mstring *emit_prefix_for_scope(const struct scope *s);
 /* static struct mstring *full_emit_name(struct func *f); */
+void
+sym_set_constant(struct sym *s);
+struct mstring * emit_value(const struct value v);
 
-void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
-	{
-	for (int i = 0; i < depth; i++)
-		{
-		fputc('\t', stream);
-		}
-	va_list args;
-	va_start(args, format);
-	vfprintf(stream, format, args);
-	va_end(args);
-	}
+
+void d_fprintf(int depth, FILE *stream,  const char *format, ...);  
 
 struct mstring *global_declares; /* init/free by emitc */
 struct mstring *global_funcdefs; /* init/free by emitc */
@@ -169,66 +163,94 @@ struct mstring *emit_stmts(struct stmt *s, struct scope *scope, struct mstring *
 /*
 * These are the only things that know how to build emitnames.
 */
-struct mstring *emit_id_for_func(const struct func *f);
-struct mstring *emit_id_for_var(const char *name, const struct scope *defining_scope);
 struct mstring *emit_prefix_for_scope(const struct scope *s);
 
-
-static struct mstring *emit_mstring_stmt_assign(struct stmt *s, struct scope *scope, struct mstring *locals)
+struct mstring *emit_id_for_var(const char *name, const struct scope *defining_scope)
 	{
-	struct value v;
-	struct mstring *ret = mstring_new("", "emsa");
-	struct mstring *varname = mstring_new("", "emsa");
-	struct sym *sym = sym_find_in_scope(stmt_name(s), scope);
-	struct mstring *prefix = scope_emit_prefix(scope);
-	if (sym && sym_is_allocated(sym) && (v = sym_value(sym),Value_IsConstant(&v)))
+	struct mstring *ret = mstring_new("", "eifv");
+	struct mstring *prefix = scope_emit_prefix((struct scope *) defining_scope);
+	if (mstring_len(prefix))
+		mstring_append(mstring_cstr(prefix), ret);
+	mstring_append(name, ret);
+	return(ret);
+	}
+
+
+int
+sym_is_constant(const struct sym *s)
+	{
+	int ret = 0;
+	if (s)
 		{
-		diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0,
-		         "cannot assign to constant '%s'", s->name);
-		mstring_append("/* rejected assignment to constant */\n", ret);
+		struct value v = sym_value(s);
+		ret = Value_IsConstant(&v);
+		}
+	return ret;
+	}
+
+static struct mstring *
+emit_mstring_stmt_assign(struct stmt *s, struct scope *scope, struct mstring *locals)
+	{
+	struct mstring *ret = mstring_new("", "emsa");
+	struct mstring *emit_id = emit_id_for_var(stmt_name(s), scope);
+	struct sym *sym = sym_find_in_scope(stmt_name(s), scope);
+	struct mstring *decls = NULL;
+	struct mstring *rhs = NULL;
+	if (sym && sym_is_allocated(sym) && sym_is_constant(sym))
+		{
+		/* diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0,
+		         "cannot assign to constant '%s'", stmt_name(s)); */
+		mstring_append("means_error(\"rejected assignment to constant \");\n", ret);
 		}
 	else
 		{
-		/* build the mangled name */
-		if (mstring_len(prefix))
-			mstring_append(mstring_cstr(prefix), varname);
-		mstring_append(stmt_name(s), varname);
-		/* first sight of this name: declare it */
 		if (!sym || !sym_is_allocated(sym))
 			{
+			decls = (scope_outer(scope) == NULL) ? global_declares : locals; 
+			mstring_append(stmt_is_const(s) ? "const struct value " : "struct value ", decls);
+			mstring_append(mstring_cstr(emit_id), decls);
+			mstring_append(" = Value_Empty();\n", decls);
 			if (!sym)
 				{
 				sym = scope_insert(stmt_name(s), scope);
-				} 
-			/* top-level names go to file scope; everything else to the function accumulator */
-			struct mstring *decls = (scope_outer(scope) == NULL) ? global_declares : locals;
-			mstring_append(stmt_is_const(s) ? "const struct value " : "struct value ", decls);
-			mstring_append(mstring_cstr(varname), decls);
-			mstring_append(" = Value_Empty();\n", decls);
-			if (stmt_is_const(s))
+				}
+			if (sym)
 				{
-				struct value v = Value_Empty();
-				Value_Set_Constant(&v);
-				sym_set_value(v, sym);
+				sym_mark_allocated(sym, 1);
+				if (stmt_is_const(s))
+					{
+					sym_set_constant(sym);
+					}
 				}
 			}
-		if(sym) sym_mark_allocated(sym, 1);
-		/* the assignment itself always goes to the statement stream */
-		mstring_append(mstring_cstr(varname), ret);
+		mstring_append(mstring_cstr(emit_id), ret);
 		mstring_append(" = ", ret);
-		struct mstring *rhs = emit_expr(s->expr, scope);
+		rhs = emit_expr(s->expr, scope);
 		if (rhs)
+			{
 			mstring_append(mstring_cstr(rhs), ret);
-		else {
-			diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0, "%s no rhs", s->name);
+			}
+		else
+			{
+			diagnose(DIAG_ERROR, DBG_EMIT, "emsa", s->line, 0, "%s no rhs", stmt_name(s));
 			mstring_append("Value_Empty()", ret);
-		}
-		mstring_free(rhs, "emsa");
+			}
 		mstring_append(";\n", ret);
 		}
-	mstring_free(varname, "emsa");
-	mstring_free(prefix, "emsa");
-    return ret;
+	mstring_free(rhs, "emsa");
+	mstring_free(emit_id, "emsa");
+	return ret;
+	}
+
+void
+sym_set_constant(struct sym *s)
+	{
+	if (s)
+		{
+		struct value v = sym_value(s);
+		Value_Set_Constant(&v);
+		sym_set_value(v, s);
+		}
 	}
 
 static void emit_params(struct func *f, struct scope *scope, struct mstring *ret) /* def */
@@ -282,39 +304,92 @@ static struct mstring *emit_mstring_stmt_while( struct stmt *s, struct scope *sc
 	return ret;
 	}
 
-struct mstring *emit_call(struct callable *c, struct argnode *args, struct scope *scope) /* def */
+struct mstring *emit_default_args(struct param *p, struct argnode *a, struct scope *scope)
 	{
-	(void)scope;
-	struct mstring *ret = mstring_new("" , "ec");
-	struct mstring *prefix = full_emit_prefix(c->user->lexical_scope);
-	mstring_append(mstring_cstr(prefix), ret);
-	if (c->user && c->user->emit_name)
+	struct mstring *ret = mstring_new("","eda");
+	int first = 1;
+	while (p)
 		{
-		mstring_append(c->user->emit_name, ret);
+		if (!first)
+			mstring_append(", ", ret);
+		first = 0;
+		if (a)
+			{
+			/* supplied argument */
+			struct mstring *e = emit_expr(a->expr, scope);
+			mstring_append(mstring_cstr(e), ret);
+			mstring_free(e, "ec");
+			a = argnode_next(a);
+			}
+		else if (!param_is_required(p)) 
+			{
+			/* missing argument — emit the default */
+			struct mstring *d = emit_value(param_default(p));
+			mstring_append(mstring_cstr(d), ret);
+			mstring_free(d, "ec");
+			}
+		else
+			{
+			diagnose(DIAG_ERROR, DBG_EMIT, "ec", 0, 0,
+					 "missing required argument for %s ", p->name);
+			mstring_append("Value_Empty()", ret);
+			}
+		p = p->next;
+		}
+	return(ret);
+	}
+
+struct mstring *emit_id_for_func(const struct func *f)
+	{
+	struct mstring *ret = mstring_new("","eiff");
+	struct mstring *prefix = NULL;
+	prefix = full_emit_prefix(func_lexical_scope(f));
+	if (mstring_len(prefix) > 0)
+		mstring_append(mstring_cstr(prefix), ret);
+	mstring_append((const char *) func_emit_name(f), ret);
+	if (prefix) 
+		mstring_free(prefix, "ec");
+	return(ret);
+	}
+
+
+struct mstring *
+emit_call(struct callable *c, struct argnode *args, struct scope *scope)
+	{
+	struct mstring *ret = mstring_new("", "ec");
+	struct mstring *arg = NULL;
+	struct func *user = c ? callable_user(c) : NULL;
+	int n;
+	if (user)
+		{
+		struct mstring *mid = emit_id_for_func(user);
+		mstring_append(mstring_cstr(mid), ret);
+		free(mid);
 		}
 	else
-		{
 		mstring_append(callable_name(c), ret);
-		}
 	mstring_append("(", ret);
-	/* vararg builtins expect a leading argc */
 	if (callable_is_vararg(c) || callable_is_rest(c))
 		{
-		int n = arglist_length(args);
+		n = arglist_length(args);
 		mstring_append_fmt("%d", ret, n);
-		if (args) mstring_append(", ", ret);
+		if (args)
+			mstring_append(", ", ret);
 		}
-		/* ordinary arguments */
-	struct mstring *arg = emit_arglist(args, scope);
-	if(arg)
+	if (c && (callable_builtin(c) || callable_is_vararg(c) || callable_is_rest(c)))
+		arg = emit_arglist(args, scope);
+	else if (user)
+		arg = emit_default_args(user->params, args, scope);
+	else
+		arg = emit_arglist(args, scope);
+	if (arg)
 		{
 		mstring_append(mstring_cstr(arg), ret);
-		mstring_free(arg, "emit_call");
+		mstring_free(arg, "ec");
 		}
 	mstring_append(")", ret);
 	return ret;
 	}
-
 
 static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *scope, struct mstring *locals)
 	{
@@ -333,7 +408,7 @@ static struct mstring *emit_mstring_stmt_means(struct stmt *s, struct scope *sco
 		mstring_append(mstring_cstr(prefix), cname);
 		}
 	mstring_append(f->emit_name, cname);
-	struct scope *body_scope = scope_new(f->name, f->lexical_scope);
+	struct scope *body_scope = scope_new(f->name, f->lexical_scope); /* was   f->lexical_scope; */
 	/* common signature: "struct value NAME(params)" */
 	struct mstring *sig = mstring_new("struct value ", "emsm");
 	mstring_append(mstring_cstr(cname), sig);
@@ -420,7 +495,8 @@ static struct mstring *emit_mstring_stmt_call(struct stmt *s, struct scope *scop
 	else 
 		{
 		diagnose(DIAG_ERROR, DBG_EMIT, "emsc", 0, 0, "undefined function: %s", s->name);
-        ret = mstring_new("/* bad call */", "emsc");
+        ret = mstring_new("/* bad call ", "emsc");
+		mstring_append_fmt(" %s */\n", ret, s->name);
 		}
 	return ret;
 	}
@@ -485,45 +561,25 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 			return ret;
 			}
 		case EV_NUM:
-			ret = mstring_new("", "ee-num");
+			ret = emit_value(e->val);
+			/*
 			if (e->val.vtype == T_DECIMAL)
 				mstring_append_fmt("Value_Decimal(%g)", ret, e->val.fval);
 			else
 				mstring_append_fmt("Value_Number(%ld)", ret, e->val.ival);
+			*/
 			break;
 		case EV_BOOL:
-			ret =  mstring_new(e->val.ival ? "Value_True()" : "Value_False()", "ee-bool");
+			ret = emit_value(e->val);
 			break;
 		case EV_WORD:
-			{
-			ret = mstring_new("Value_Word(\"", "ee-word");
-			/* later: proper C escaping of the contents */
-			mstring_append(mstring_cstr(e->val.mval), ret);
-			mstring_append("\")", ret);
-			}
+			ret = emit_value(e->val);
 			break;
-		case EV_VAR: 
+		case EV_VAR:
 			{
-			struct sym *sy = sym_find(e->name, scope);   /* walks once */
-			if (sy) 
-				{
-				struct scope *def = scope;
-				while (def && !sym_find_in_scope(e->name, def))
-					def = def->outer;
-				struct mstring *prefix = scope_emit_prefix(def);
-				ret = mstring_new("", "ee-var");
-				if (mstring_len(prefix))
-					mstring_append(mstring_cstr(prefix), ret);
-				mstring_append(e->name, ret);
-				mstring_free(prefix, "EV_V");
-				} 
-			else 
-				{
-				ret = mstring_new(e->name, "ee-var");
-				}
+			ret = emit_id_for_var(expr_name(e), scope);
 			break;
 			}
-
 		case EV_LIST:/* This is hard-coded and creaky */
 			{
 			int argc = arglist_length(e->args); 
@@ -571,3 +627,40 @@ static struct mstring *emit_expr(struct expr *e, struct scope *scope) /* def */
 	return ret;
 	}
 
+struct mstring * emit_value(const struct value v) /* def */
+	{
+	struct mstring *ret = mstring_new("", "ev");
+	switch (Value_Type(v))
+		{
+		case T_NUMBER:
+			mstring_append_fmt("Value_Number(%ld)", ret, Value_AsNumber(v));
+			break;
+		case T_DECIMAL:
+			mstring_append_fmt("Value_Decimal(%g)", ret, Value_AsDecimal(v));
+			break;
+		case T_WORD:
+			mstring_append("Value_Word(\"", ret);
+			mstring_append(mstring_cstr(Value_AsWord(v)), ret);
+			mstring_append("\")", ret);
+			break;
+		case T_BOOL:
+			mstring_append(Value_AsBool(v) ? "Value_True()" : "Value_False()", ret);
+			break;
+		default:
+			mstring_append("Value_Empty()", ret);
+			break;
+		}
+	return ret;
+	}
+
+void d_fprintf(int depth, FILE *stream,  const char *format, ...)  /* def */
+	{
+	for (int i = 0; i < depth; i++)
+		{
+		fputc('\t', stream);
+		}
+	va_list args;
+	va_start(args, format);
+	vfprintf(stream, format, args);
+	va_end(args);
+	}

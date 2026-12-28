@@ -57,6 +57,8 @@ void report_match_failure(const char *name, const match_info *mi);
 match_info params_match(const struct func *f, struct value *argv, int argc);
 void show_param(struct param *p, const char *where, int line);
 
+int param_is_required(struct param *p);
+struct value  param_default(struct param *p);
 
 struct param *param_new(const char *name, struct value init);
 struct param *param_append(struct param *list, const char *name, struct value init);

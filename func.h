@@ -40,6 +40,8 @@ const char *func_name(const struct func *f);
 
 char *mangle_name(const char *name, struct param *params, struct scope *scope);
 
+struct param *func_params(const struct func *f);
+char *func_emit_name(const struct func *f);
 
 void func_add_param(struct func *f, const char *name, struct value init);
 int  func_param_count(const struct func *f);

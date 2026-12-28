@@ -46,6 +46,24 @@ void show_param(struct param *p, const char *where, int line)
 		diagnose(DIAG_DEBUG,DBG_PARAMS,where,line,0,"p:(nil)");
 	}
 
+
+int param_is_required(struct param *p)
+	{
+	int ret = -1;
+	if(p) 
+		ret = p->required;
+	else	
+		diagnose(DIAG_ERROR,DBG_PARAMS,"pir",0,0,"NULL parameter");
+	return(ret);
+	}
+
+struct value  param_default(struct param *p)
+	{
+	return(p ? (p->init):Value_Empty());
+	}
+
+
+
 struct param *param_append(struct param *list, const char *name, struct value init) /* def */
 	{
 	struct param *p = param_new(name, init);

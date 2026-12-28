@@ -72,6 +72,28 @@ func_set_builtin(struct func *f, struct value (*fn)(struct scope *))/* def */
 	f->builtin = fn;
 	}
 
+struct param *func_params(const struct func *f)
+	{
+	return(f?f->params:NULL); /* FIXME should do a diagnose here */
+	}
+
+char *func_emit_name(const struct func *f)
+	{
+	char *ret = NULL;
+	if(f)
+		{
+		if(f->emit_name)
+			ret = f->emit_name;
+		else	
+			{
+			ret = f->name;
+			}
+		}
+	else
+		diagnose(DIAG_FATAL,DBG_FUNC,"fp",0,0,"null function");
+	return(ret);
+	}
+
 /* obsolete - returns 0 */
 int
 func_param_is_rest(const struct func *f, int i) /* def */

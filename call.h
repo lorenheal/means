@@ -32,4 +32,6 @@ struct value     call_callable(struct callable *c,
                                struct value *args, int argc,
                                struct scope *s);
 
+struct func * callable_user(const struct callable *c);
+struct value (*callable_builtin(const struct callable *c))(struct value *, int, struct scope *);
 #endif

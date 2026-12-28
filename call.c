@@ -1,6 +1,7 @@
 #include "symtab.h"
 #include "ast.h"
 #include "call.h"
+#include "exec.h" /* for find_matching_func */
 #include "help.h"
 #include <stdarg.h>
 #include <stdlib.h>
@@ -109,6 +110,17 @@ void callable_set_user(struct callable *c, struct func *f) /* def */
 		}
 	}
 
+struct func *
+callable_user(const struct callable *c)
+	{
+	return c ? c->user : NULL;
+	}
+
+struct value (*callable_builtin(const struct callable *c))(struct value *, int, struct scope *)
+	{
+	return c ? c->builtin : NULL;
+	}
+
 /* helper: walk the param list against the arg expressions */
 static int
 params_match_args(const struct func *f, struct argnode *args, struct scope *scope) /* def */
@@ -137,7 +149,30 @@ params_match_args(const struct func *f, struct argnode *args, struct scope *scop
 	}
 
 struct callable *
-find_callable(const char *name, struct argnode *args, struct scope *scope) /* def */
+find_callable(const char *name, struct argnode *args, struct scope *scope)
+	{
+	struct callable *ret = NULL;
+	int argc = 0;
+	struct value *argv = eval_args_for_match(args, scope, &argc); 
+	match_info mi;
+	struct func *f = find_matching_func(name, argv, argc, scope, &mi);
+	if (f && mi.code == MATCH_OK)
+		{
+		ret = callable_new(name);
+		callable_set_user(ret, f);
+			ret->param_count = f->param_count;
+		ret->is_rest     = f->is_rest;
+		if (f->emit_name)
+			ret->emit_name = strdup(f->emit_name);
+		}
+	else
+		diagnose(DIAG_ERROR, DBG_CALL, "fc", 0, 0, "undefined function: %s", name);
+	if (argv) free(argv);
+	return ret;
+	}
+
+struct callable *
+old_find_callable(const char *name, struct argnode *args, struct scope *scope) /* def */
 	{
 	struct callable *ret = NULL;
 	struct func *chosen = NULL;

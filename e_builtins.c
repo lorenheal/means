@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
+int means_error_count = 0;
 
 struct value m_print(int argc, ...)
 {
@@ -181,4 +182,15 @@ struct value m_list(int argc, ...)
     va_end(ap);
     return Value_List(lst);
 }
+
+
+void means_error(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(stdout, fmt, ap);   /* current policy: stdout */
+    va_end(ap);
+    means_error_count++;
+}
+
 /* */

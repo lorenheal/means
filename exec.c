@@ -44,7 +44,7 @@ values_new(int n)
 
 /* Temporary array only for overload matching;  */
 /* FIXME this is completely creaky; see the reimplementation note in params.h  */
-static struct value *
+struct value *
 eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /* def */
 	{
 	struct value *ret = NULL;
@@ -83,8 +83,8 @@ eval_args_for_match(struct argnode *args, struct scope *scope, int *argc_out) /*
 	return ret;
 	}
 
-static struct func *
-find_matching_func(const char *name, struct value *argv, int argc,
+struct func *
+find_matching_func(const char *name, struct value *argv, int argc, /* def */
                    struct scope *scope, match_info *out_mi)
 	{
 	struct func *first = sym_find_function(name, scope);

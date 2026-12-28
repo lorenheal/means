@@ -24,5 +24,6 @@ struct value m_split(struct value v);
 
 /* things that should have been builtins */
 struct value m_list(int argc, ...);
+void means_error(const char *fmt, ...);
 
 #endif
