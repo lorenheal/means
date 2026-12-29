@@ -108,6 +108,7 @@ enum stype stmt_type(const struct stmt *s);
 char *stmt_name(const struct stmt *s);
 struct argnode *stmt_args(const struct stmt *s);
 struct expr *stmt_expr(const struct stmt *s);
+struct func *stmt_func(const struct stmt *s);
 int stmt_is_const(const struct stmt *s);
 
 void free_expr(struct expr *e);

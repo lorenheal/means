@@ -11,7 +11,7 @@ TESTDIR=${MEANSDIR}/tests
 OUTDIR=${MEANSDIR}/output
 mkdir -p "$OUTDIR"
 tst=$1
-flag=$2
+flags=$2
 name=$(basename "${tst%.m}")
 cfile=${OUTDIR}/${name}.c
 bin=${OUTDIR}/${name}.bin

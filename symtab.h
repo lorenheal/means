@@ -11,6 +11,7 @@
 struct sym
 	{
 	char        *name;
+	char        *emit_name;
 	enum vtype   vtype;
 	struct value val;
 	struct func *func;        /* non-NULL when this symbol is a verb */
@@ -56,6 +57,8 @@ struct sym   *sym_find_in_scope(const char *name, struct scope *scope);
 struct sym   *sym_find(const char *name, struct scope *scope);
 struct sym   *sym_lookup_or_create(const char *name, struct scope *scope);
 void          sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scope);
+char *sym_emit_name(const struct sym *sym);
+
 /* manage allocated union */
 void sym_mark_unallocated(struct sym *s);   /* called from sym_new */
 void sym_mark_allocated(struct sym *s, int id);     /* C: just sets the flag to 1 */

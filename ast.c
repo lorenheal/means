@@ -305,6 +305,10 @@ char *stmt_name(const struct stmt *s) /* def */
 	{
 	return s ? s->name  : NULL;
 	}
+struct func *stmt_func(const struct stmt *s) /* def */
+	{
+	return s ? s->func : NULL;
+	}
 struct argnode *stmt_args(const struct stmt *s) /* def */
 	{
 	return s ? s->args  : NULL;

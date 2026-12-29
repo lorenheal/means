@@ -1,6 +1,7 @@
 #include "symtab.h"
 #include "help.h"
 #include "mstring.h"
+#include "emitc.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -87,8 +88,12 @@ scope_insert(const char *name, struct scope *scope) /* def */
 	struct sym *sym = NULL;
     if (scope && name) 
 		{
+		struct mstring *m;
 		sym = sym_new();
 		sym->name = strdup(name);
+		m = emit_id_for_var(name, scope);
+		sym->emit_name = strdup(mstring_cstr(m));
+		mstring_free(m, "si");
 		sym->next = scope->syms;   /* scope now owns it */
 		scope->syms = sym;
 		}
@@ -110,6 +115,16 @@ void scope_free(struct scope *s)
         free(s);
     }
 }
+
+char *sym_emit_name(const struct sym *sym)
+	{
+	char *ret = NULL;
+	if(sym)
+		ret = sym->emit_name;	
+	else
+		diagnose(DIAG_ERROR,DBG_SYMTAB,"sen",0,0,"Null symbol");
+	return(ret);	
+	}
 
 static void accumulate(struct scope *s, struct mstring *acc)
     {
@@ -169,6 +184,7 @@ void sym_free(struct sym *sym) /* def */
 		if(sym->name) free(sym->name);		
 		Value_Free(sym->val, "sym_free");
 		if(sym->next) sym_free(sym->next);		
+        free(sym->emit_name);
 		free(sym);
 		}
 	}
@@ -260,14 +276,60 @@ sym_find_in_scope(const char *name, struct scope *scope) /* def */
 	if(scope && name)
 		{
 		for (s = scope->syms; s; s = s->next)
+			{
+			if(DEBUG(DBG_SYMTAB))  printf( "[sdis:sv] [{%s, %s, %p}]",
+				 name ? name : "(null)", s->name, (void *)scope);
 			if (strcmp(s->name, name) == 0)
 				break;
+			}
 		}
 	return s;
 	}
 
 struct sym *
-sym_find(const char *name, struct scope *scope) /* def */
+sym_find(const char *name, struct scope *scope)
+{
+    struct sym *sym = NULL;
+    if (name)
+    {
+        for (; scope; scope = scope->outer)
+        {
+            diagnose(DIAG_DEBUG, DBG_SYMTAB, "sf", 0, 0,
+                     "seek '%s' in '%s' (%p) act=%p",
+                     name, scope->name ? scope->name : "?",
+                     (void *)scope,
+                     (void *)scope->activation);
+            if (scope->activation)
+            {
+                sym = sym_find_in_scope(name, scope->activation);
+                if (sym)
+                {
+                    diagnose(DIAG_DEBUG, DBG_SYMTAB, "sf-hit", 0, 0,
+                             "found '%s' emit_name='%s'",
+                             name, sym_emit_name(sym) ? sym_emit_name(sym) : "(null)");
+                    break;
+                }
+            }
+            sym = sym_find_in_scope(name, scope);
+            if (sym)
+            {
+                diagnose(DIAG_DEBUG, DBG_SYMTAB, "sf-hit", 0, 0,
+                         "found '%s' emit_name='%s'",
+                         name, sym_emit_name(sym) ? sym_emit_name(sym) : "(null)");
+                break;
+            }
+            /* show what is actually in this scope */
+            for (struct sym *s = scope->syms; s; s = s->next)
+                diagnose(DIAG_DEBUG, DBG_SYMTAB, "sf-sym", 0, 0,
+                         "  '%s' emit_name='%s'",
+                         s->name, sym_emit_name(s) ? sym_emit_name(s) : "(null)");
+        }
+    }
+    return sym;
+}
+
+struct sym *
+osym_find(const char *name, struct scope *scope) /* def */
 	{
 	struct sym *sym = NULL;
 	/**/
@@ -275,6 +337,11 @@ sym_find(const char *name, struct scope *scope) /* def */
 		{
 		for (; scope; scope = scope->outer)
 			{
+			diagnose(DIAG_DEBUG, DBG_SYMTAB, "sf", 0, 0,
+                     "seek '%s' in '%s' (%p) act=%p",
+                     name, scope->name ? scope->name : "?",
+                     (void *)scope,
+                     (void *)scope->activation);
 			if(scope->activation) 
 				{
 				sym = sym_find_in_scope(name, scope->activation);
@@ -306,15 +373,18 @@ void
 sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scope) /* def */
 	{
 	struct sym *s = sym_find_in_scope(name, scope);
-	if(name && strcmp("x", name) == 0)
+	if(name && strcmp("local", name) == 0)
 		{
 		diagnose(DIAG_DEBUG, DBG_SYMTAB, "ssv", 0, 0,
-		         "x: set %s type %d found sym %p", name, (int) Value_Type(v), (void *) s);
+		         "local: set %s type %d found sym %p", name, (int) Value_Type(v), (void *) s);
 		}
 	if (!s)
 		{
 		s = sym_new();
 		s->name = strdup(name);
+		struct mstring *garbage = emit_id_for_var(name, scope);
+		s->emit_name = strdup(mstring_cstr(garbage));
+		mstring_free(garbage,"sfisoc");
 		s->next = scope->syms;
 		scope->syms = s;
 		}
