@@ -25,7 +25,7 @@ extern struct stmt *cur_head;
 unsigned int debug_mask = 0;
 
 extern struct scope *defining_scope;
-char *Compile_Prefix = "m";
+char *Compile_Prefix = "m_";
 
 
 static const Option OptTable[] =
@@ -134,6 +134,8 @@ int main(int argc, char *argv[])
 	if (rc || error_count)
 		return 1;
 	struct stmt *top = cur_head;   /* or whatever holds the top-level list */
+	diagnose(DIAG_DEBUG, DBG_EXEC, "m", 0, 0,
+         "emit=%d lang=%s\n", emit, lang ? lang : "(null)");
 	
 	if(emit && lang && (*lang == 'c'))
 		{

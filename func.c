@@ -3,6 +3,7 @@
 #include <string.h>
 #include "help.h"
 #include "func.h"
+#include "value.h"
 #include "params.h"
 #include "mstring.h"
 
@@ -35,12 +36,10 @@ func_create_builtin(const char *name, struct scope *lexical, /* def */
                     struct value (*fn)(struct scope *), int is_rest)
 	{
 	struct func *f = func_create(name, lexical);
-	/* builtins get a NULL emit_name. 
-	* struct mstring *en = mstring_new(name,"fcb");
-	* mstring_insert(Compile_Prefix, en);
-	* f->emit_name = strdup(mstring_cstr(en));
-	* mstring_free(en,"fcb");
-	*/
+	struct mstring *en = mstring_new(name,"fcb");
+	mstring_insert(Compile_Prefix, en);
+	f->emit_name = strdup(mstring_cstr(en));
+	mstring_free(en,"fcb");
 	func_set_builtin(f, fn);
 	func_set_is_rest(f, is_rest);
 	return f;

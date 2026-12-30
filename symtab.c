@@ -189,6 +189,14 @@ void sym_free(struct sym *sym) /* def */
 		}
 	}
 
+struct sym *sym_next(struct sym *sym)
+	{
+	struct sym *ret = NULL;
+	if(sym) 
+		ret = sym->next;
+	return(ret);
+	}
+
 enum vtype  sym_value_type(const struct sym *s)
 	{ 
 	enum vtype ret = T_UNTYPED;
@@ -258,12 +266,13 @@ sym_define_function(const char *name, struct func *f, struct scope *scope) /* de
 		}
 	else
 		{
-		struct sym *sym = sym_new();
-		sym->name = strdup(name);
+		struct sym *sym = scope_insert(name, scope);
 		sym_set_value_type(T_FUNC, sym); /* just sym->vtype, not sym->val.vtype */
 		sym->func = f;
-		sym->next = scope->syms;
-		scope->syms = sym;
+		struct mstring *m = emit_id_for_func(f);
+		if(sym->emit_name) free(sym->emit_name);
+		sym->emit_name = strdup(mstring_cstr(m));
+		mstring_free(m, "sdf");
 		}
 	}
 
@@ -380,13 +389,7 @@ sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scop
 		}
 	if (!s)
 		{
-		s = sym_new();
-		s->name = strdup(name);
-		struct mstring *garbage = emit_id_for_var(name, scope);
-		s->emit_name = strdup(mstring_cstr(garbage));
-		mstring_free(garbage,"sfisoc");
-		s->next = scope->syms;
-		scope->syms = s;
+		s = scope_insert(name, scope);
 		}
 	if (s && Value_IsConstant(&(s->val)))
 		{

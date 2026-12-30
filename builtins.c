@@ -12,6 +12,7 @@
 #include <string.h>
 
 extern FILE *yyin;
+extern char *Compile_Prefix;
 
 struct builtin_desc
 	{

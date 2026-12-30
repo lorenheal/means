@@ -28,6 +28,7 @@ void             callable_set_builtin(struct callable *c,
 void             callable_set_user(struct callable *c, struct func *f);
 
 struct callable *find_callable(const char *name, struct argnode *args, struct scope *s);
+struct callable *old_find_callable(const char *name, struct argnode *args, struct scope *s);
 struct value     call_callable(struct callable *c,
                                struct value *args, int argc,
                                struct scope *s);

@@ -53,6 +53,8 @@ void        sym_set_value_type(enum vtype t, struct sym *s);
 void        sym_set_value(struct value v,struct sym *s);  /* no find, no create, no constant check */
 struct value sym_value(const struct sym *s);
 
+struct sym *sym_next(struct sym *sym);
+
 struct sym   *sym_find_in_scope(const char *name, struct scope *scope);
 struct sym   *sym_find(const char *name, struct scope *scope);
 struct sym   *sym_lookup_or_create(const char *name, struct scope *scope);
