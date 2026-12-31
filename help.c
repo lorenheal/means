@@ -1,3 +1,5 @@
+#include "help.h"
+#include "merror.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,7 +9,6 @@
 #include <execinfo.h>
 #include <ctype.h>
 #include <stdarg.h>
-#include "help.h"
 
 #define OPT_HAS_ARG (true)
 #define OPT_NO_ARG (false)
@@ -239,6 +240,14 @@ void diagnose(enum severity sev, unsigned area, const char *where,  /* def */
 		case DIAG_ERROR:
 			should_print = 1;
 			should_count = 1;
+			if (area == DBG_MEANS)
+				{
+				va_list ap;
+				va_start(ap, fmt);
+				means_error(where, line, fmt, ap);   /* does the print + count */
+				va_end(ap);
+				should_print = 0;
+				}
 			break;
 		case DIAG_FATAL:
 			should_print = 1;

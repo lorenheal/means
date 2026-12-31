@@ -34,4 +34,83 @@ Everything else in the recent files goes through the accessors. The two spots ab
 - decide on a system of semantics for conjunctions/prepositions, perhaps defining a clause as part of the grammar so "[CONJ] THE IDENT" becomes a useful tool
 - alter call_func, func_find_match, params_match, and friends to support return types
 - lambdas: an explicit/unsurprising way to pass a function as an argument and allow functions as parameters
-- 
+- Here is a focused review of the current state of the repository (as of the most recent push), based on the emitter (`emitc.c`), interpreter (`exec.c`, `call.c`), symbol table (`symtab.c`), function handling (`func.c`), and related headers. The analysis concentrates on places where the emitter diverges from the interpreter, memory ownership problems, and opportunities for consistent `means_error` (or equivalent) reporting.
+
+### 1. Free-variable handling (emitter vs. interpreter)
+
+**Interpreter** (`exec.c` / `sym_find`):
+- Walks the runtime scope chain.
+- Reports “undefined variable” via `diagnose(DIAG_ERROR, …)`.
+
+**Emitter** (`emit_var_name` + `sym_search_free_var`):
+- Looks only at the current function’s parameters and the `ctx->locals` list that is being built during emission.
+- Then falls back to a search that only examines *parameters* of functions found in the lexical scope chain.
+- Locals assigned inside an enclosing function are invisible to the search because they are recorded only in the ephemeral `emit_ctx` of that function, not stored on the `struct func` itself.
+- On failure it emits the literal string `Value_Empty()` as a variable name. This produces the illegal C you saw:
+  ```c
+  struct value Value_Empty() = Value_Empty();
+  ```
+  and later references such as `m_print(1, Value_Empty());`.
+
+**Recommendation**
+- Record assigned names on the function (e.g. a `struct local *assigned` list on `struct func`, populated from `emit_mstring_stmt_assign`).
+- Make `sym_search_free_var` consult both parameters *and* that assigned list.
+- When the search still fails, emit a proper diagnostic *and* a placeholder that is valid C (or abort emission). Do not emit the string `Value_Empty()` as an identifier.
+
+### 2. Function emit-name collisions (nested functions)
+
+Both the outer `outer` and the nested `outer` defined inside `inner` receive the same emit name (`outer_number`). This produces a redefinition error.
+
+`func_define` calls `mangle_name`, and `sym_define_function` overwrites the symbol’s `emit_name` with the result of `emit_id_for_func`. Neither currently incorporates the full lexical path of nested functions.
+
+**Recommendation**
+- Ensure the emit name for a function always includes the complete scope prefix (the same prefix that `func_emit_prefix` would produce). The nested function must be distinguishable from the outer one (e.g. `outer_inner_outer_number` or whatever the prefix chain yields).
+
+### 3. Memory leaks and ownership
+
+Several clear leaks or double-free risks exist:
+
+- **`scope_insert`** allocates `sym->emit_name`.  
+  **`sym_define_function`** overwrites it. The current code does free the old value (the version you showed earlier did not; the latest version does). Keep the free.
+- **`func_free`** frees the lexical scope, the body, the name, and the parameters, but does not free `f->emit_name` if it was separately allocated. Add `free(f->emit_name)`.
+- **`eval_args_for_match`** / `values_new`**: `calloc` failure is marked `FIXME` and ignored. On the success path the array is freed, but the individual `struct value` elements are not consistently `Value_Free`d before the array is freed.
+- **`mstring`** ownership in the emitter is generally careful, but several paths allocate a temporary `mstring`, append its contents, then free it. A few early-return paths (null function, etc.) leak the partially-built string. Audit every `mstring_new` against its matching `mstring_free`.
+- **`func_create_builtin`** builds an emit name with `mstring_insert(Compile_Prefix, …)`. That is fine, but any later overwrite of `f->emit_name` must free the previous one.
+
+### 4. Error reporting consistency (`means_error` / `diagnose`)
+
+There is no `means_error` function in the current sources. All error reporting goes through `diagnose`. The emitter and the interpreter use it, but they do not always emit the *same* diagnostic for the same condition, and the emitter never produces a call to a runtime error function that the generated C can invoke.
+
+Places where the interpreter diagnoses an error and the emitter should either diagnose at emit time *or* emit a call to a runtime checker:
+
+| Condition                          | Interpreter                          | Emitter today                          | Recommended emitter action |
+|------------------------------------|--------------------------------------|----------------------------------------|----------------------------|
+| Undefined function                 | `diagnose` + empty result            | `diagnose` + `Value_Empty()` or comment| Same, or emit `means_error("undefined function: %s")` |
+| Undefined / free variable          | `diagnose` “undefined variable”      | `diagnose` “free variable” + bad C     | Diagnose + emit a valid placeholder or abort |
+| Too few arguments (non-rest)       | `diagnose` in `bind_fixed_params`    | Fills defaults silently                | OK for defaults; still diagnose if no default exists |
+| Type mismatch on call              | `report_match_failure`               | Not checked at emit time               | Optional: emit a runtime check |
+| Constant reassignment              | Checked in `sym_set_value`           | Not emitted                            | Emit a runtime check or diagnose at emit time |
+| Null function / null scope         | Various `diagnose`                   | Partial coverage                       | Mirror the same messages |
+
+Because the emitter already has the AST and the symbol table, most of these checks can be done at emit time (preferred). For checks that truly depend on runtime values, emit a call such as:
+```c
+means_error("undefined variable: %s", "name");
+```
+and provide a small `means_error` in `e_builtins` that prints and aborts (or sets a flag).
+
+### 5. Other emitter / interpreter mismatches
+
+- **Rest arguments**: The interpreter builds an “arguments” list and binds fixed parameters. The emitter special-cases rest functions by prepending a count. That is correct for the C side, but the count is only emitted when `func_is_rest` is true. Make sure every builtin that is registered as rest actually has the flag set.
+- **Default arguments**: `emit_call_args` correctly supplies `param_default` when the caller supplies fewer arguments. The interpreter does the same in `bind_fixed_params`. This part is consistent.
+- **Nested function emission**: Functions are now written to `global_funcdefs` and the body stream stays clean. That matches the “no nested C functions” requirement. The remaining problem is only the colliding emit names.
+- **`Value_Empty()` as an identifier**: As noted above, this is an emitter bug, not an interpreter bug. The interpreter never produces a value whose *name* is the string `Value_Empty()`.
+
+### Summary of highest-priority fixes
+
+1. Make free-variable lookup see enclosing locals (store assigned names on the `func`).
+2. Guarantee unique emit names for nested functions (full lexical prefix).
+3. Never emit the string `Value_Empty()` as a C identifier.
+4. Free every `emit_name` that is overwritten or that lives on a `func` that is freed.
+5. Decide on a single error-reporting style (`diagnose` at emit time vs. emitted `means_error(...)` calls) and apply it consistently for undefined variables, undefined functions, and argument-count mismatches.
+
+These changes will make the generated C both compilable and behaviourally closer to the interpreter.

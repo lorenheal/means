@@ -23,6 +23,7 @@ enum severity
     M(FUNC,     'f', "function") \
     M(GRAMMAR,  'g', "grammar") \
     M(LIST,     'l', "list") \
+    M(MEANS,    'M',"means") \
     M(GETOPT,   'o', "getopt") \
     M(MSTRING,  'm', "mstring") \
     M(PARAMS,   'p', "params") \
@@ -59,6 +60,7 @@ enum {
 #define DBG_GRAMMAR  (1u << DBG_GRAMMAR_BIT)
 #define DBG_GETOPT   (1u << DBG_GETOPT_BIT)
 #define DBG_LIST     (1u << DBG_LIST_BIT)
+#define DBG_MEANS    (1u << DBG_MEANS_BIT)
 #define DBG_MSTRING  (1u << DBG_MSTRING_BIT)
 #define DBG_PARAMS   (1u << DBG_PARAMS_BIT)
 #define DBG_PRINT    (1u << DBG_PRINT_BIT)

@@ -1,0 +1,7 @@
+﻿Condition,Interpreter,Emitter today,Recommended emitter action
+Undefined function,diagnose + empty result,diagnose + Value_Empty() or comment,"Same, or emit means_error(""undefined function: %s"")"
+Undefined / free variable,diagnose “undefined variable”,diagnose “free variable” + bad C,Diagnose + emit a valid placeholder or abort
+Too few arguments (non-rest),diagnose in bind_fixed_params,Fills defaults silently,OK for defaults; still diagnose if no default exists
+Type mismatch on call,report_match_failure,Not checked at emit time,Optional: emit a runtime check
+Constant reassignment,Checked in sym_set_value,Not emitted,Emit a runtime check or diagnose at emit time
+Null function / null scope,Various diagnose,Partial coverage,Mirror the same messages
