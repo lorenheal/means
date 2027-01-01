@@ -170,7 +170,8 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 			struct sym *s = sym_find(expr_name(e), scope);
 			if (!s)
 				{
-				diagnose(DIAG_ERROR,DBG_EXEC,"exv1",e->line,0, "undefined variable: %s\n", e->name);
+				char *name = e->name ? e->name : "nonexistent";
+				diagnose(DIAG_ERROR,DBG_MEANS,"exv1",e->line,0, "undefined variable: %s\n", name);
 				return z;
 				}
 			diagnose(DIAG_DEBUG, DBG_EXEC,"exv2", 0, 0, "lookup %s type %d", e->name, Value_Type(s->val));
@@ -204,7 +205,7 @@ eval_expr(struct expr *e, struct scope *scope) /* def */
 					enum vtype rt = result_type(l, r);
 					if (rt == T_UNTYPED)
 						{
-						diagnose(DIAG_ERROR, DBG_EXEC,"exb", e->line, 0,
+						diagnose(DIAG_ERROR, DBG_MEANS,"exb", e->line, 0,
 						         "non-numeric operands for operator");
 						break;
 						}

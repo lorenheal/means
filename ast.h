@@ -67,7 +67,7 @@ struct stmt
 
 struct stmt *stmt_append_list(struct stmt *list, struct stmt *s);
 struct stmt *stmt_block(struct stmt *body);
-struct stmt *stmt_assign(char *name, struct expr *expr, int is_const);
+struct stmt *stmt_assign(char *name, struct expr *expr, int is_const, struct scope *scope);
 struct stmt *stmt_return(struct argnode *args);
 struct stmt *stmt_if(struct expr *cond, struct stmt *thenb, struct stmt *elseb);
 struct stmt *stmt_while(struct expr *cond, struct stmt *body);
@@ -109,6 +109,7 @@ char *stmt_name(const struct stmt *s);
 struct argnode *stmt_args(const struct stmt *s);
 struct expr *stmt_expr(const struct stmt *s);
 struct func *stmt_func(const struct stmt *s);
+int stmt_line(const struct stmt *s);
 int stmt_is_const(const struct stmt *s);
 
 void free_expr(struct expr *e);

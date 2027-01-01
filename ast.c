@@ -117,12 +117,14 @@ stmt_block(struct stmt *body) /* def */
 	}
 
 struct stmt *
-stmt_assign(char *name, struct expr *expr, int is_const) /* def */
+stmt_assign(char *name, struct expr *expr, int is_const, struct scope *scope) /* def */
 	{
 	struct stmt *s = stmt_new(ST_ASSIGN);
 	s->name = name;
 	s->expr = expr;
 	s->is_const = is_const;
+    if (scope)
+        sym_find_in_scope_or_create(name, Value_Empty(), scope);
 	return s;
 	}
 
@@ -316,6 +318,10 @@ struct argnode *stmt_args(const struct stmt *s) /* def */
 struct expr *stmt_expr(const struct stmt *s) /* def */
 	{
 	return s ? s->expr  : NULL;
+	}
+int stmt_line(const struct stmt *s) /* def */
+	{
+	return s ? s->line  : 0;
 	}
 int stmt_is_const(const struct stmt *s) /* def */
 	{

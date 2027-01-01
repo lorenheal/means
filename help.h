@@ -14,25 +14,25 @@ enum severity
 
 /* the only list you edit */
 #define DBG_AREAS(M) \
-    M(OK,      'k', "OK") \
+    M(OK,       'k', "OK") \
     M(AST,      'a', "AST") \
-    M(BUILTIN, 'b', "builtins") \
+    M(BUILTIN,  'b', "builtins") \
     M(CALL,     'c', "call") \
     M(EMIT,     'e', "emit") \
     M(EXEC,     'x', "exec") \
     M(FUNC,     'f', "function") \
     M(GRAMMAR,  'g', "grammar") \
     M(LIST,     'l', "list") \
-    M(MEANS,    'M',"means") \
+    M(MEANS,    'M', "means") \
     M(GETOPT,   'o', "getopt") \
     M(MSTRING,  'm', "mstring") \
     M(PARAMS,   'p', "params") \
     M(PRINT,    'P', "print") \
     M(STDIO,    'i', "stdio") \
     M(THING,    't', "thing") \
-    M(VALUE,  'u', "value") \
+    M(VALUE,    'u', "value") \
     M(VERBOSE,  'v', "verbose") \
-    M(USER,  'y', "yuser") \
+    M(USER,     'y', "yuser") \
     M(SYMTAB,   's', "symtab")
 
 struct dbgopt {

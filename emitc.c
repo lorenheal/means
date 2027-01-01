@@ -13,7 +13,7 @@ struct mstring *global_funcdefs;
 static struct mstring *
 emit_mstring_stmt_means(struct stmt *s, struct emit_ctx *ctx, struct mstring *locals);
 
-char * emitc(struct stmt *stmts, struct scope *scope) 
+char * emitc(struct stmt *stmts, struct scope *scope)
 	{
 	char *t;
 	struct mstring *ret = mstring_new("", "emitc");
@@ -36,10 +36,8 @@ char * emitc(struct stmt *stmts, struct scope *scope)
 	mstring_append_fmt("#include <%s.h>\n", ret, "stdbool");
 	mstring_append("int debug_mask = 0;\n", ret);
 	mstring_append(mstring_cstr(global_declares), ret);
-	mstring_append_fmt("int main(%s)\n", ret, "void");
-	mstring_append("{\n", ret);
-	mstring_append(mstring_cstr(statements), ret);
-	mstring_append_fmt("return %d;\n}\n\n", ret, error_count);
+	mstring_append_fmt("int main(void)\n{\n%sreturn %d;\n}\n\n",
+	                   ret, mstring_cstr(statements), error_count);
 	mstring_append(mstring_cstr(global_funcdefs), ret);
 	mstring_append(mstring_cstr(comments), ret);
 	mstring_free(comments, "emitc");
@@ -186,37 +184,34 @@ struct mstring *
 emit_var_name(const char *name, const struct emit_ctx *ctx)
 	{
 	struct mstring *ret = NULL;
-	int is_local = 0;
-	struct func *enclosing = NULL;
+	struct scope *fn_scope = NULL;
+	struct sym *s = NULL;
+	/* 1. current function’s own scope (parameters and locals) */
 	if (ctx->current)
 		{
-		for (struct param *p = func_params(ctx->current); p && !is_local; p = p->next)
-			if (strcmp(p->name, name) == 0)
-				is_local = 1;
-		if (!is_local && local_has(ctx->locals, name))
-			is_local = 1;
+		fn_scope = func_lexical_scope(ctx->current);
+		s = sym_find_in_scope(name, fn_scope);
+		if (s && s->scope == fn_scope)
+			return emit_ident(ctx->prefix, name);
 		}
-	if (is_local)
-		ret = emit_ident(ctx->prefix, name);
-	else if (global_scope && sym_find_in_scope(name, global_scope))
-		ret = emit_ident(ctx->global_prefix, name);
-	else
+	/* 2. global scope */
+	if (global_scope && (s = sym_find_in_scope(name, global_scope)))
+		return emit_ident(ctx->global_prefix, name);
+	/* 3. free-variable search (temporary) */
 		{
-		enclosing = sym_search_free_var(name, ctx->current);
+		struct func *enclosing = sym_search_free_var(name, ctx->current);
 		if (enclosing)
 			{
 			struct mstring *prefix = func_emit_prefix(enclosing);
 			ret = emit_ident(mstring_cstr(prefix), name);
 			mstring_free(prefix, "evn");
-			}
-		else
-			{
-			diagnose(DIAG_ERROR, DBG_EMIT, "evn", 0, 0,
-			         "free variable: %s", name);
-			ret = mstring_new("Value_Empty()", "evn");
+			return ret;
 			}
 		}
-	return ret;
+	/* 4. not found */
+	diagnose(DIAG_ERROR, DBG_MEANS, "evn", 0, 0,
+	         "undefined variable: %s", name ? name : "nonexistent");
+	return mstring_new("Value_Empty()", "evn");
 	}
 
 
@@ -258,20 +253,47 @@ emit_expr(struct expr *e, struct emit_ctx *ctx)
 				const char *fn = "Value_Unknown";
 				switch (expr_op(e))
 					{
-					case GREATER_THAN: fn = "Value_Greater"; break;
-					case LESS_THAN:    fn = "Value_Less"; break;
-					case EQUAL_TO:     fn = "Emit_Value_Equal"; break;
-					case PLUS:         fn = "Value_Plus"; break;
-					case MINUS:        fn = "Value_Sub"; break;
-					case TIMES:        fn = "Value_Times"; break;
-					case OVER:         fn = "Value_Over"; break;
-					case LOGICAL_AND:  fn = "Value_And"; break;
-					case LOGICAL_OR:   fn = "Value_Or"; break;
-					case EXCLUSIVE_OR: fn = "Value_Xor"; break;
-					case UNEQUAL_TO:   fn = "Value_Unequal"; break;
-					case AT_LEAST:     fn = "Value_AtLeast"; break;
-					case AT_MOST:      fn = "Value_AtMost"; break;
-					default: break;
+					case GREATER_THAN:
+						fn = "Value_Greater";
+						break;
+					case LESS_THAN:
+						fn = "Value_Less";
+						break;
+					case EQUAL_TO:
+						fn = "Emit_Value_Equal";
+						break;
+					case PLUS:
+						fn = "Value_Plus";
+						break;
+					case MINUS:
+						fn = "Value_Sub";
+						break;
+					case TIMES:
+						fn = "Value_Times";
+						break;
+					case OVER:
+						fn = "Value_Over";
+						break;
+					case LOGICAL_AND:
+						fn = "Value_And";
+						break;
+					case LOGICAL_OR:
+						fn = "Value_Or";
+						break;
+					case EXCLUSIVE_OR:
+						fn = "Value_Xor";
+						break;
+					case UNEQUAL_TO:
+						fn = "Value_Unequal";
+						break;
+					case AT_LEAST:
+						fn = "Value_AtLeast";
+						break;
+					case AT_MOST:
+						fn = "Value_AtMost";
+						break;
+					default:
+						break;
 					}
 				ret = mstring_new(fn, "binop");
 				mstring_append("(", ret);
@@ -282,7 +304,7 @@ emit_expr(struct expr *e, struct emit_ctx *ctx)
 				mstring_free(left, "binop");
 				mstring_free(right, "binop");
 				}
-				break;
+			break;
 			case EV_CALL:
 				{
 				struct func *f = find_func(expr_name(e), ctx->scope);
@@ -300,11 +322,11 @@ emit_expr(struct expr *e, struct emit_ctx *ctx)
 				else
 					{
 					diagnose(DIAG_ERROR, DBG_EMIT, "ee", 0, 0,
-							 "undefined function: %s", expr_name(e));
+					         "undefined function: %s", expr_name(e));
 					ret = mstring_new("Value_Empty()", "ee-badcall");
 					}
 				}
-				break;
+			break;
 			default:
 				ret = mstring_new("Value_Empty()", "ee-def");
 				break;
@@ -360,6 +382,8 @@ emit_mstring_stmt_assign(struct stmt *s, struct emit_ctx *ctx, struct mstring *l
 	struct mstring *id = NULL;
 	struct mstring *rhs = NULL;
 	int is_local = 0;
+
+/*
 	if (ctx->current)
 		{
 		for (struct param *p = func_params(ctx->current); p && !is_local; p = p->next)
@@ -371,9 +395,13 @@ emit_mstring_stmt_assign(struct stmt *s, struct emit_ctx *ctx, struct mstring *l
 			is_local = 1;
 			}
 		}
+*/
 	id = emit_var_name(stmt_name(s), ctx);
-	if (!strstr(mstring_cstr(global_declares), mstring_cstr(id)) &&
-	    !strstr(mstring_cstr(locals), mstring_cstr(id)))
+
+	/* only declare if we got a real identifier, not Value_Empty() */
+	if (id && strncmp(mstring_cstr(id), "Value_Empty", 11) != 0 &&
+	        !strstr(mstring_cstr(global_declares), mstring_cstr(id)) &&
+	        !strstr(mstring_cstr(locals), mstring_cstr(id)))
 		{
 		struct mstring *decl = mstring_new("struct value ", "emsa");
 		mstring_append(mstring_cstr(id), decl);
@@ -384,9 +412,14 @@ emit_mstring_stmt_assign(struct stmt *s, struct emit_ctx *ctx, struct mstring *l
 			mstring_append(mstring_cstr(decl), global_declares);
 		mstring_free(decl, "emsa");
 		}
+
 	rhs = emit_expr(stmt_expr(s), ctx);
-	ret = mstring_new(mstring_cstr(id), "emsa");
-	mstring_append(" = ", ret);
+	ret = mstring_new("", "emsa");
+	if (id && strncmp(mstring_cstr(id), "Value_Empty", 11) != 0)
+		{
+		mstring_append(mstring_cstr(id), ret);
+		mstring_append(" = ", ret);
+		}
 	mstring_append(mstring_cstr(rhs), ret);
 	mstring_append(";\n", ret);
 	mstring_free(id, "emsa");
@@ -467,17 +500,17 @@ emit_mstring_stmt_means(struct stmt *s, struct emit_ctx *ctx, struct mstring *lo
 		for (struct param *p = func_params(f); p; p = p->next)
 			local_add(&nested.locals, p->name);
 		body = mstring_new("", "emsm");
-		{
-		struct mstring *body_locals = mstring_new("", "emsm");
-		struct mstring *bs = emit_stmts(func_body(f), &nested, body_locals);
-		mstring_append(mstring_cstr(body_locals), body);
-		if (bs)
 			{
-			mstring_append(mstring_cstr(bs), body);
-			mstring_free(bs, "emsm");
+			struct mstring *body_locals = mstring_new("", "emsm");
+			struct mstring *bs = emit_stmts(func_body(f), &nested, body_locals);
+			mstring_append(mstring_cstr(body_locals), body);
+			if (bs)
+				{
+				mstring_append(mstring_cstr(bs), body);
+				mstring_free(bs, "emsm");
+				}
+			mstring_free(body_locals, "emsm");
 			}
-		mstring_free(body_locals, "emsm");
-		}
 		mstring_append(mstring_cstr(body), ret);
 		mstring_append("}\n", ret);
 		mstring_free(body, "emsm");
@@ -630,7 +663,7 @@ emit_stmts(struct stmt *s, struct emit_ctx *ctx, struct mstring *locals)
 					mstring_free(def, "es");
 					}
 				}
-				break;
+			break;
 			case ST_BLOCK:
 				t = emit_stmts(stmt_body(s), ctx, locals);
 				break;
@@ -647,3 +680,11 @@ emit_stmts(struct stmt *s, struct emit_ctx *ctx, struct mstring *locals)
 	return ret;
 	}
 
+/* returns a caller-owned mstring of a C statement */
+struct mstring *
+emit_means_error(int line, const char *message)
+	{
+	struct mstring *ret = mstring_new("","eme");
+	mstring_append_fmt("means_error(%d, \"%s\");\n", ret, line, message);
+	return(ret);
+	}

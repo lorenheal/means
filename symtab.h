@@ -8,6 +8,8 @@
 #include "params.h"   /* enum vtype */
 #include "func.h"      /* struct func, struct expr, struct stmt */
 
+struct scope;	
+
 struct sym
 	{
 	char        *name;
@@ -20,6 +22,7 @@ struct sym
         int alloca_id;    /* LLVM IR int id*/
         int stack_slot;   /* assembly */
     } gen;
+	struct scope *scope;	
 	struct sym  *next;
 	};
 

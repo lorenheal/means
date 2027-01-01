@@ -241,13 +241,16 @@ void diagnose(enum severity sev, unsigned area, const char *where,  /* def */
 			should_print = 1;
 			should_count = 1;
 			if (area == DBG_MEANS)
-				{
-				va_list ap;
-				va_start(ap, fmt);
-				means_error(where, line, fmt, ap);   /* does the print + count */
-				va_end(ap);
-				should_print = 0;
-				}
+        {
+        char buf[512];
+        va_list ap;
+        va_start(ap, fmt);
+        vsnprintf(buf, sizeof buf, fmt, ap);  
+        va_end(ap);
+        means_error(line, buf);                
+        should_print = 0;
+        /* should_count stays 1; diagnose does the single increment */
+        }
 			break;
 		case DIAG_FATAL:
 			should_print = 1;

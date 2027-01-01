@@ -37,6 +37,8 @@ struct mstring *emit_call_args(struct func *f, struct argnode *args, struct emit
 struct mstring *emit_ident(const char *prefix, const char *name);
 
 void emit_params(struct func *f, struct mstring *ret);
+struct mstring * emit_means_error(int line, const char *message);
+
 
 
 #endif /* EMITC_H */

@@ -95,8 +95,12 @@ scope_insert(const char *name, struct scope *scope) /* def */
 		sym->emit_name = strdup(mstring_cstr(m));
 		mstring_free(m, "si");
 		sym->next = scope->syms;   /* scope now owns it */
+		sym->scope = scope;   /* scope now owns it */
 		scope->syms = sym;
 		}
+	diagnose(DIAG_DEBUG, DBG_SYMTAB,"si",0,0,"%s [%s] %p", name, sym->emit_name, scope);
+	if((sym->scope) == ((struct scope *) -1))
+		diagnose(DIAG_ERROR, DBG_SYMTAB,"si",0,0,"%s [%s] %p", name, sym->emit_name, scope);
 	return(sym);
 	}
 
@@ -174,6 +178,7 @@ static struct sym *sym_new(void) /* def */
 		diagnose(DIAG_FATAL, DBG_SYMTAB,"syn", 0, 0, "out of memory");
 		}
 	sym_mark_unallocated(sym);	
+	sym->scope = (struct scope *) -1; /* poison value; scope_insert resets */
 	return(sym);
 	}
 
@@ -286,7 +291,13 @@ sym_find_in_scope(const char *name, struct scope *scope) /* def */
 		{
 		for (s = scope->syms; s; s = s->next)
 			{
-			if(DEBUG(DBG_SYMTAB))  printf( "[sdis:sv] [{%s, %s, %p}]",
+			if (s->scope != scope)
+				{
+				diagnose(DIAG_ERROR,DBG_SYMTAB,"sfis",0,0,"stray sym %s:%p in %s:%p ",
+					 s->name, (void *)s->scope,
+					 scope? scope->name:"(null)", (void *)scope);
+				}
+			diagnose(DIAG_DEBUG,DBG_SYMTAB&DBG_VERBOSE,"sfis",0,0,"[{%s, %s, %p}]",
 				 name ? name : "(null)", s->name, (void *)scope);
 			if (strcmp(s->name, name) == 0)
 				break;
@@ -382,25 +393,27 @@ void
 sym_find_in_scope_or_create(const char *name, struct value v, struct scope *scope) /* def */
 	{
 	struct sym *s = sym_find_in_scope(name, scope);
-	if(name && strcmp("local", name) == 0)
-		{
-		diagnose(DIAG_DEBUG, DBG_SYMTAB, "ssv", 0, 0,
-		         "local: set %s type %d found sym %p", name, (int) Value_Type(v), (void *) s);
-		}
+	diagnose(DIAG_DEBUG, DBG_SYMTAB, "sfisoc", 0, 0,
+		         "set %s type %d found sym %p", name, (int) Value_Type(v), (void *) s);
 	if (!s)
 		{
 		s = scope_insert(name, scope);
 		}
 	if (s && Value_IsConstant(&(s->val)))
 		{
-		diagnose(DIAG_ERROR, DBG_SYMTAB, "ssv", 0, 0,
+		diagnose(DIAG_ERROR, DBG_SYMTAB, "sfisoc", 0, 0,
 		       "cannot assign to constant '%s'", name);
 		}
-	else
+	else if(s)
 		{
 		Value_Free(s->val, "sym_set_value");
 		s->val = Value_Copy(v);
 		s->vtype = Value_Type(v);
+		}
+	else
+		{
+		diagnose(DIAG_ERROR, DBG_SYMTAB, "sfisoc", 0, 0,
+		       "failed to insert [%s] into %p", name, scope);
 		}
 	}
 

@@ -3,10 +3,8 @@
 
 #include <stdarg.h>
 
-/* Called by the interpreter and by generated C.
-*   Prints exactly like diagnose(DIAG_ERROR, ...) 
-*   and increments error_count. 
-*/
-void means_error(const char *where, int line, const char *fmt, ...);
+/* Called by the interpreter and by generated C.  */
+
+void means_error(int line, const char *message); 
 
 #endif /* MEANS_ERROR_H */

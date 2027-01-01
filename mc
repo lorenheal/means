@@ -24,9 +24,11 @@ edo rm -f "$cfile" "$bin" ;
 edo touch "$cfile" ;
 edo "${MEANSDIR}/means" $flags -e c $meansflags -f "${TESTDIR}/${name}.m" -o "$cfile" 2>&1 ;
 if [[ -f $cfile ]]; then
+astyle "$cfile" ;
 edo cc -I"$MEANSDIR" -o "$bin" \
 	"$MEANSDIR"/value.o \
 	"$MEANSDIR"/mstring.o \
+	"$MEANSDIR"/merror.o \
 	"$MEANSDIR"/e_builtins.o \
 	"$MEANSDIR"/meanslist.o \
 	"$MEANSDIR"/help.o \

@@ -104,9 +104,9 @@ is_are
 
 assignment
     : THE IDENT is_are const_or_not expr
-        { $$ = stmt_assign($2, $5, $4); }
+        { $$ = stmt_assign($2, $5, $4, defining_scope); }
     | THE IDENT is_are const_or_not expr_list AND expr
-        { $$ = stmt_assign($2, ev_list(arglist_append_tail(arglist_new($7), $5)), $4); }
+        { $$ = stmt_assign($2, ev_list(arglist_append_tail(arglist_new($7), $5)), $4, defining_scope); }
     ;
 
 return_stmt
